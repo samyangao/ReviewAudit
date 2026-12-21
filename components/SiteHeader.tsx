@@ -30,16 +30,20 @@ export default function SiteHeader({ serverHasKey }: { serverHasKey: boolean }) 
   }, []);
 
   let statusLabel = "AI settings";
+  let shortLabel = "AI";
   let tone: "on" | "off" | "neutral" = "neutral";
   if (loaded) {
     if (config?.apiKey) {
       statusLabel = `AI key: ${config.model}`;
+      shortLabel = "AI";
       tone = "on";
     } else if (serverHasKey) {
       statusLabel = "AI key: server";
+      shortLabel = "AI";
       tone = "on";
     } else {
       statusLabel = "Demo mode · add AI key";
+      shortLabel = "Demo";
       tone = "off";
     }
   }
@@ -83,10 +87,14 @@ export default function SiteHeader({ serverHasKey }: { serverHasKey: boolean }) 
               type="button"
               className={`key-pill ${tone}`}
               onClick={() => setOpen(true)}
-              title="AI provider settings"
+              title={`AI provider settings — ${statusLabel}`}
+              aria-label={`AI provider settings — ${statusLabel}`}
             >
               <span className="key-dot" aria-hidden="true" />
-              <span className="key-label">{statusLabel}</span>
+              <span className="key-label key-label-full">{statusLabel}</span>
+              <span className="key-label key-label-short" aria-hidden="true">
+                {shortLabel}
+              </span>
             </button>
           </nav>
         </div>

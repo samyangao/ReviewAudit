@@ -38,6 +38,14 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Never let a stray wide element expand the mobile layout viewport. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -408,6 +416,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
   text-decoration: none;
   color: var(--forest);
 }
@@ -415,6 +424,7 @@ button {
 .brand-mark {
   width: 34px;
   height: 34px;
+  flex-shrink: 0;
   border-radius: 11px;
   background: var(--forest);
   color: #f6f1e7;
@@ -438,7 +448,9 @@ button {
 .header-nav {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
 }
 
 .nav-link {
@@ -448,6 +460,7 @@ button {
   font-weight: 600;
   color: var(--ink-soft);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .nav-link:hover {
@@ -459,6 +472,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   padding: 7px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -495,8 +509,14 @@ button {
 
 .key-label {
   max-width: 220px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.key-label-short {
+  display: none;
   white-space: nowrap;
 }
 
@@ -2650,7 +2670,53 @@ button {
 
 @media (max-width: 760px) {
   .header-inner {
-    padding: 11px max(16px, env(safe-area-inset-right)) 11px max(16px, env(safe-area-inset-left));
+    gap: 10px;
+    padding: 10px max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+  }
+
+  .brand {
+    gap: 7px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+
+  .brand-mark svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .brand-name {
+    font-size: 19px;
+    white-space: nowrap;
+  }
+
+  .header-nav {
+    gap: 4px;
+    flex-shrink: 1;
+  }
+
+  .nav-link {
+    padding: 7px 8px;
+    font-size: 12.5px;
+  }
+
+  .key-pill {
+    gap: 6px;
+    padding: 6px 9px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .key-label-full {
+    display: none;
+  }
+
+  .key-label-short {
+    display: inline;
   }
 
   /* 16px inputs stop iOS Safari from zooming the page on focus. */
@@ -3747,3 +3813,42 @@ button {
     break-inside: avoid;
   }
 }
+
+@media (max-width: 340px) {
+  .brand-name {
+    font-size: 17.5px;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .nav-link {
+    padding: 6px;
+  }
+
+  .key-pill {
+    padding: 6px 8px;
+  }
+}
+
+
+@media (max-width: 760px) {
+  .submit-main {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .submit-main .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .audit-form .btn-lg {
+    padding: 14px 16px;
+    font-size: 14.5px;
+  }
+}
+
