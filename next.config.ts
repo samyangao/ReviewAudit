@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // @react-pdf/renderer ships CJS/ESM assets that should be loaded natively by Node
-  // instead of being bundled into the server build.
-  serverExternalPackages: ["@react-pdf/renderer"],
+  // These packages ship assets or load native/CJS modules that should stay
+  // outside the server bundle and be required directly by Node.
+  serverExternalPackages: ["@react-pdf/renderer", "playwright-core"],
 };
 
 export default nextConfig;

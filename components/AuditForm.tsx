@@ -8,7 +8,7 @@ import { LLM_CHANGED_EVENT, loadLlmConfig, OPEN_SETTINGS_EVENT, type LlmConfig }
 import type { BusinessInfo, Engine, Review } from "@/lib/types";
 import Stars from "./Stars";
 
-type InputTab = "paste" | "upload";
+type InputTab = "link" | "paste" | "upload";
 
 const LOADING_MESSAGES = [
   "Reading the reviews…",
@@ -17,6 +17,35 @@ const LOADING_MESSAGES = [
   "Drafting owner replies…",
   "Assembling your report…",
 ];
+
+const FETCH_MESSAGES = [
+  "Opening the Google Maps link…",
+  "Reading the business details…",
+  "Collecting the reviews…",
+  "Cleaning duplicates & replies…",
+  "Checking coverage…",
+];
+
+type LinkFetchMeta = {
+  provider: string;
+  providerLabel: string;
+  sourceUrl: string;
+  placeName?: string;
+  listedTotal: number | null;
+  listedAvg: number | null;
+  collected: number;
+  partial: boolean;
+  warnings: string[];
+};
+
+type LinkFetchResponse = {
+  business?: Partial<BusinessInfo>;
+  reviews?: Review[];
+  meta?: LinkFetchMeta;
+  error?: string;
+  hint?: string;
+  code?: string;
+};
 
 function truncate(text: string, max: number): string {
   const t = text.replace(/\s+/g, " ").trim();
@@ -40,12 +69,21 @@ export default function AuditForm({
   const [location, setLocation] = useState("");
   const [mapsUrl, setMapsUrl] = useState("");
 
-  const [tab, setTab] = useState<InputTab>("paste");
+  const [tab, setTab] = useState<InputTab>("link");
   const [pasteText, setPasteText] = useState("");
   const [csvResult, setCsvResult] = useState<ParseResult | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
   const [uploadName, setUploadName] = useState("");
   const [dragOver, setDragOver] = useState(false);
+
+  // Google Maps link auto-fetch state.
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkResult, setLinkResult] = useState<ParseResult | null>(null);
+  const [linkMeta, setLinkMeta] = useState<LinkFetchMeta | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [linkHint, setLinkHint] = useState<string | null>(null);
+  const [fetching, setFetching] = useState(false);
+  const [fetchMsgIndex, setFetchMsgIndex] = useState(0);
 
   const [llmConfig, setLlmConfig] = useState<LlmConfig | null>(null);
   const [configLoaded, setConfigLoaded] = useState(false);
@@ -64,11 +102,17 @@ export default function AuditForm({
     }
   }, [pasteText]);
 
-  const active = tab === "paste" ? pasteState : { result: csvResult, error: csvError };
+  const active =
+    tab === "link"
+      ? { result: linkResult, error: null as string | null }
+      : tab === "paste"
+        ? pasteState
+        : { result: csvResult, error: csvError };
   const parsed = active.result;
   const stats = useMemo(() => (parsed && parsed.reviews.length > 0 ? computeStats(parsed.reviews) : null), [parsed]);
 
-  const busy = loading !== null;
+  const analyzing = loading !== null;
+  const busy = analyzing || fetching;
   const aiReady = configLoaded && (Boolean(llmConfig?.apiKey) || serverHasKey);
 
   useEffect(() => {
@@ -86,12 +130,20 @@ export default function AuditForm({
   }, []);
 
   useEffect(() => {
-    if (!busy) return;
+    if (!analyzing) return;
     const id = window.setInterval(() => {
       setLoadingMsgIndex((i) => (i + 1) % LOADING_MESSAGES.length);
     }, 2400);
     return () => window.clearInterval(id);
-  }, [busy]);
+  }, [analyzing]);
+
+  useEffect(() => {
+    if (!fetching) return;
+    const id = window.setInterval(() => {
+      setFetchMsgIndex((i) => (i + 1) % FETCH_MESSAGES.length);
+    }, 2600);
+    return () => window.clearInterval(id);
+  }, [fetching]);
 
   const loadSample = () => {
     setTab("paste");
@@ -161,6 +213,65 @@ export default function AuditForm({
     URL.revokeObjectURL(url);
   };
 
+  const fetchFromLink = async () => {
+    const raw = linkUrl.trim();
+    if (!raw) {
+      setLinkError("Paste a Google Maps link first.");
+      setLinkHint("Example: https://maps.google.com/… or a share link like https://maps.app.goo.gl/…");
+      return;
+    }
+    if (busy) return;
+    setError(null);
+    setLinkError(null);
+    setLinkHint(null);
+    setLinkResult(null);
+    setLinkMeta(null);
+    setFetchMsgIndex(0);
+    setFetching(true);
+    try {
+      const res = await fetch("/api/reviews/fetch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: raw }),
+      });
+      const data = (await res.json().catch(() => null)) as LinkFetchResponse | null;
+      if (!res.ok) {
+        setLinkError(data?.error || `Could not fetch reviews from that link (${res.status}).`);
+        setLinkHint(
+          data?.hint ||
+            "Try a different Google Maps link, use the Paste reviews / Upload CSV tabs, or add an Outscraper API key for complete fetching.",
+        );
+        setFetching(false);
+        return;
+      }
+      const reviews = Array.isArray(data?.reviews) ? data.reviews : [];
+      const meta = data?.meta;
+      if (!meta || reviews.length === 0) {
+        setLinkError("No reviews were found for that link.");
+        setLinkHint("Paste the link to the specific business, or use Paste reviews / Upload CSV.");
+        setFetching(false);
+        return;
+      }
+      const business = data?.business ?? {};
+      setLinkResult({
+        reviews,
+        business,
+        format: meta.provider === "outscraper" ? "Google Maps link · Outscraper" : "Google Maps link",
+        warnings: [],
+      });
+      setLinkMeta(meta);
+      // Auto-fill Step 01 from the fetched place.
+      if (business.name) setName(business.name);
+      if (business.category) setCategory(business.category);
+      if (business.location) setLocation(business.location);
+      setMapsUrl(business.mapsUrl || meta.sourceUrl || raw);
+      setFetching(false);
+    } catch {
+      setLinkError("Could not reach the server. Make sure the app is still running, then try again.");
+      setFetching(false);
+    }
+  };
+
   const analyze = async (mode: Engine) => {
     if (busy) return;
     if (!name.trim()) {
@@ -168,7 +279,7 @@ export default function AuditForm({
       return;
     }
     if (!parsed || parsed.reviews.length === 0) {
-      setError("Add some reviews first — paste them, upload a CSV, or load the sample audit.");
+      setError("Add some reviews first — fetch them from a Google Maps link, paste them, or upload a CSV.");
       return;
     }
     if (parsed.reviews.length > 1000) {
@@ -274,19 +385,6 @@ export default function AuditForm({
                 autoComplete="off"
               />
             </label>
-            <label className="field span-2">
-              <span>
-                Google Maps link <small>optional</small>
-              </span>
-              <input
-                type="url"
-                value={mapsUrl}
-                onChange={(e) => setMapsUrl(e.target.value)}
-                placeholder="https://maps.google.com/…"
-                maxLength={500}
-                autoComplete="off"
-              />
-            </label>
           </div>
         </section>
 
@@ -296,11 +394,21 @@ export default function AuditForm({
             <span className="step-badge">02</span>
             <div>
               <h2>The reviews</h2>
-              <p>Paste them, upload a CSV, or try the sample.</p>
+              <p>Fetch them from a Google Maps link, paste them, or upload a CSV.</p>
             </div>
           </div>
 
-          <div className="tabs" role="tablist" aria-label="Review input method">
+          <div className="tabs tabs-3" role="tablist" aria-label="Review input method">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "link"}
+              className={`tab ${tab === "link" ? "active" : ""}`}
+              onClick={() => setTab("link")}
+            >
+              <span className="tab-long">Google Maps link</span>
+              <span className="tab-short">Maps link</span>
+            </button>
             <button
               type="button"
               role="tab"
@@ -321,7 +429,125 @@ export default function AuditForm({
             </button>
           </div>
 
-          {tab === "paste" ? (
+          {tab === "link" ? (
+            <div className="tab-panel link-panel">
+              <div className="link-row">
+                <input
+                  type="url"
+                  className="link-input"
+                  value={linkUrl}
+                  onChange={(e) => {
+                    setLinkUrl(e.target.value);
+                    if (linkError) {
+                      setLinkError(null);
+                      setLinkHint(null);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void fetchFromLink();
+                    }
+                  }}
+                  placeholder="https://maps.google.com/… or https://maps.app.goo.gl/…"
+                  aria-label="Google Maps link"
+                  maxLength={800}
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={fetching || analyzing}
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary link-fetch-btn"
+                  onClick={() => void fetchFromLink()}
+                  disabled={fetching || analyzing || !linkUrl.trim()}
+                >
+                  {fetching ? "Fetching…" : "Fetch reviews"}
+                </button>
+              </div>
+              <p className="hint link-hint">
+                Paste the business&apos;s Google Maps share link — the name, category, location and reviews come in
+                automatically. No typing needed. Works with free public fetching;{" "}
+                <strong>for complete review coverage, add an Outscraper API key</strong> (free tier available) in{" "}
+                <code>.env.local</code>.
+              </p>
+
+              <div className="helper-row link-helper">
+                <p className="hint">No link handy? Explore a finished report with the bundled 38-review sample.</p>
+                <div className="helper-actions">
+                  <button type="button" className="btn btn-soft btn-sm" onClick={loadSample} disabled={busy}>
+                    Load sample audit
+                  </button>
+                </div>
+              </div>
+
+              {fetching ? (
+                <div className="link-fetching" role="status" aria-live="polite">
+                  <div className="spinner sm" aria-hidden="true" />
+                  <div className="link-fetching-text">
+                    <strong>{FETCH_MESSAGES[fetchMsgIndex]}</strong>
+                    <span>Usually 10–40 seconds · keep this tab open</span>
+                  </div>
+                  <div className="loading-bar" aria-hidden="true">
+                    <span />
+                  </div>
+                </div>
+              ) : null}
+
+              {linkError ? (
+                <div className="alert alert-error" role="alert">
+                  <strong>{linkError}</strong>
+                  {linkHint ? <span className="alert-hint">{linkHint}</span> : null}
+                </div>
+              ) : null}
+
+              {linkMeta && linkResult && !fetching ? (
+                <div className="link-coverage" role="status">
+                  <div className="link-coverage-head">
+                    <div>
+                      <span className="coverage-kicker">
+                        Fetched from Google Maps · {linkMeta.providerLabel}
+                      </span>
+                      <strong>{linkMeta.placeName || linkResult.business?.name || "Business"}</strong>
+                    </div>
+                    <span className={`chip ${linkMeta.partial ? "neg" : "pos"}`}>
+                      {linkMeta.collected} collected
+                      {linkMeta.listedTotal != null
+                        ? ` of ${linkMeta.listedTotal.toLocaleString("en-US")} listed`
+                        : ""}
+                      {linkMeta.partial ? " · partial" : " · complete"}
+                    </span>
+                  </div>
+                  <div className="parse-chips">
+                    {linkMeta.listedAvg != null ? (
+                      <span className="chip">Google rating {linkMeta.listedAvg.toFixed(1)}★</span>
+                    ) : null}
+                    {linkResult.business?.location ? (
+                      <span className="chip">{linkResult.business.location}</span>
+                    ) : null}
+                    <span className="chip">Filled into Step 01 ✓</span>
+                  </div>
+                  {linkMeta.warnings.map((warning) => (
+                    <p className="link-warning" key={warning}>
+                      {warning}
+                    </p>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn btn-text btn-sm link-clear"
+                    onClick={() => {
+                      setLinkResult(null);
+                      setLinkMeta(null);
+                      setLinkError(null);
+                      setLinkHint(null);
+                    }}
+                  >
+                    Clear fetched reviews
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : tab === "paste" ? (
             <div className="tab-panel">
               <textarea
                 className="review-textarea"
@@ -474,6 +700,13 @@ export default function AuditForm({
         ) : null}
 
         <div className="submit-row">
+          {!parsed || parsed.reviews.length === 0 ? (
+            <p className="submit-hint">
+              {tab === "link"
+                ? "Paste a Google Maps link and click “Fetch reviews” to unlock the report buttons."
+                : "Add reviews to unlock the report buttons — paste them or upload a CSV."}
+            </p>
+          ) : null}
           {aiReady ? (
             <>
               <div className="submit-main">
@@ -523,7 +756,7 @@ export default function AuditForm({
         </div>
       </form>
 
-      {busy ? (
+      {analyzing ? (
         <div className="loading-overlay" role="status" aria-live="polite">
           <div className="loading-card">
             <div className="spinner" aria-hidden="true" />

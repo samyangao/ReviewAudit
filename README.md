@@ -9,6 +9,7 @@ Turn a business's customer reviews into a polished, evidence-backed reputation r
 - **"Fix this week" action plan** (quick win / medium lift / project)
 - **3 reply drafts** for the most damaging unanswered negative reviews
 - **Branded PDF report** ready to present on a call or leave with the owner
+- **Google Maps link auto-fetch** — paste a business's Google Maps link and pull its name, category, address and reviews automatically (no typing). Built-in free fetcher + Outscraper API for full coverage
 - **Sales kit at `/kit`** — suggested PH pricing, copy-paste GCash sales messages, a printable acknowledgment-receipt generator with CSV log, and a delivery checklist (no DTI/PayMongo needed)
 
 It runs locally on **macOS and Windows** with no native dependencies, and works in two modes:
@@ -129,7 +130,35 @@ ReviewAudit is also a **Progressive Web App**. You don't need an App Store or Pl
 
 ## Getting real reviews
 
-### Option 1 — Google Maps Scraper CSV (recommended)
+### Option 1 — Paste a Google Maps link (no typing)
+
+In **The reviews** step choose the **Google Maps link** tab (the default), paste the business's link and click **Fetch reviews**. The app reads the business name, category, address and reviews, fills Step 01 automatically and shows how many reviews it collected vs how many Google lists.
+
+Accepted links: `google.com/maps/place/…`, `maps.google.com/…`, country variants like `google.com.ph/maps/…`, and share links such as `maps.app.goo.gl/…`, `goo.gl/maps/…` or `g.page/…`. A link inside a longer message is also picked out. If the link is a search/list link, the first place result is opened.
+
+There are two providers (auto-selected on the server):
+
+| Provider | Needs | Coverage |
+| --- | --- | --- |
+| **Built-in (default, free)** | Google Chrome, Microsoft Edge or Chromium installed (auto-detected on Windows/macOS/Linux; override with `REVIEWS_BROWSER_PATH`) | Opens the public Google Maps page with a headless browser. Google exposes only a small sample to anonymous visitors (typically 3–5 reviews), so the app clearly labels the result **partial** and shows `3 of 1,974 listed`. Good for a quick demo + business details. |
+| **Outscraper** | `OUTSCRAPER_API_KEY` in `.env.local` (free tier available at outscraper.com) | Full review fetching — up to `REVIEWS_FETCH_LIMIT` reviews (default 100, max 500), with author, rating, date, owner replies and reply rate. If the place has more reviews than the limit, it is marked partial. |
+
+To enable full fetching (e.g. a 90-review restaurant):
+
+```env
+# .env.local
+OUTSCRAPER_API_KEY=your_outscraper_key
+# optional
+REVIEWS_FETCH_LIMIT=100
+# force the free built-in fetcher even when a key is set
+# REVIEWS_FETCH_PROVIDER=builtin
+```
+
+Then restart the app. Outscraper is used automatically whenever the key is set. The UI always shows the provider used, the collected vs listed count, and a warning when the result is partial. If a fetch fails, use **Paste reviews** or **Upload CSV** as a fallback.
+
+> Built-in fetching depends on Google's public page layout and may change or ask for a login. It also requires Chrome/Edge to be installed locally (the app uses `playwright-core` with your existing browser — no 300 MB Chromium download). Official alternatives for the future: Google Business Profile API (with the owner's OAuth consent) for complete, ongoing access.
+
+### Option 2 — Google Maps Scraper CSV
 
 Use [gosom/google-maps-scraper](https://github.com/gosom/google-maps-scraper) to export one business:
 
@@ -158,7 +187,7 @@ If the CSV contains several businesses, ReviewAudit imports the first one that h
 
 > Scrape responsibly and in line with Google's terms and local law. For a sanctioned data path, replace the CSV with the Google Places API — the importer lives in `lib/parse.ts`.
 
-### Option 2 — any CSV
+### Option 3 — any CSV
 
 Columns are matched by name (case-insensitive):
 
@@ -173,7 +202,7 @@ Columns are matched by name (case-insensitive):
 
 Use **Download CSV template** in the app for a working example.
 
-### Option 3 — paste
+### Option 4 — paste
 
 In the **Paste reviews** tab, separate reviews with a blank line (or `---`):
 
@@ -229,11 +258,12 @@ reviewaudit/
 │  ├─ layout.tsx, not-found.tsx, icon.svg
 │  └─ api/
 │     ├─ analyze/route.ts       POST: validate → compute stats → AI/demo → save
+│     ├─ reviews/fetch/route.ts POST: fetch business + reviews from a Google Maps link
 │     └─ reports/[id]/pdf/route.ts   GET: render PDF with react-pdf
 ├─ components/
 │  ├─ SiteHeader.tsx            Brand, status pill, new-audit link
 │  ├─ SettingsModal.tsx         Provider presets + bring-your-own-key dialog
-│  ├─ AuditForm.tsx             Business + paste/CSV/sample intake, live preview
+│  ├─ AuditForm.tsx             Google Maps link / paste / CSV / sample intake, live preview
 │  ├─ ReportView.tsx            Cover, charts, themes, quotes, plan, replies, Share
 │  ├─ PwaRegistrar.tsx          Service-worker registration + install banner
 │  ├─ SalesKit.tsx              Kit page: packages, scripts, upgrade callout
@@ -244,6 +274,7 @@ reviewaudit/
 ├─ lib/
 │  ├─ types.ts                  Shared data model
 │  ├─ parse.ts                  Paste/JSON/CSV + Google Maps Scraper importer
+│  ├─ reviews-fetch.ts          Google Maps link fetch: URL validation, built-in Playwright fetcher, Outscraper provider
 │  ├─ stats.ts                  Deterministic metrics + scoring helpers
 │  ├─ heuristic.ts              Offline demo analyzer
 │  ├─ llm.ts                    Prompt, OpenAI-compatible call, Zod + grounding
@@ -261,7 +292,7 @@ reviewaudit/
 ├─ docs/sales-kit.md            Portable copy of pricing, scripts, receipt + checklist
 ├─ data/reports/                Generated at runtime (gitignored)
 ├─ .env.example
-└─ next.config.ts               serverExternalPackages: ["@react-pdf/renderer"]
+└─ next.config.ts               serverExternalPackages: ["@react-pdf/renderer", "playwright-core"]
 ```
 
 ### Scripts
@@ -285,13 +316,17 @@ reviewaudit/
 
 ### Tested / verified in this build
 
-- `npm run selftest` — **65 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes, forgiving LLM JSON parsing, prompt contents).
+- `npm run selftest` — **91 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes, forgiving LLM JSON parsing, prompt contents, Google Maps URL validation/security, Outscraper response mapping incl. dedupe/limit/partial warnings).
 - `npm run build` — production build succeeds.
 - End-to-end on the production server — **37 checks passed**: home render, demo analysis + saved report, report page, PDF export (7-page PDF with valid `%PDF` header), validation errors, AI mode against a mock OpenAI-compatible endpoint (grounding drops invalid IDs and positive-review replies, `#30` → `r30` normalisation, server-computed shares), unreachable-provider error message, 404s.
 - Real-browser click-through of the full flow (load sample → demo analysis → report page) with no console errors.
 - PWA checks on the production server: `/manifest.webmanifest` (standalone, icons, shortcut), all icon PNGs (192/512/maskable/apple 180) served as `image/png`, `/sw.js` + `/offline.html` served, service worker **activated and controlling the page**, precache populated (offline page, manifest, icons), and the install banner shows/dismisses when a `beforeinstallprompt` event fires. Offline page caching and cached-page fallbacks are implemented; true airplane-mode behaviour depends on your browser/device.
+- **Google Maps link auto-fetch** verified in three ways:
+  - Built-in fetcher against a live Google Maps restaurant page (`Tablo Kitchen x Cafe Timog QC`): returned business name, category, address, 4.6 rating, 1,974 listed count and 3 public reviews in ~14s with `partial: true` and a clear coverage warning.
+  - Outscraper provider against a local mock endpoint (`OUTSCRAPER_API_BASE`): request signed with `X-API-KEY`, 6 of 90 reviews mapped with ratings/dates/owner replies, partial warning, UTF-8 text preserved.
+  - Real-browser flow: invalid link → inline error; valid link → staged fetching state → coverage card + Step 01 auto-filled → preview → report generated for the fetched business.
 
-> Not verified with a live paid provider key in this environment (none was available); the OpenAI-compatible request/response path was verified against a local mock server instead. If a specific provider or model rejects JSON mode, ReviewAudit automatically retries without `response_format`.
+> Not verified with a live paid provider key in this environment (none was available); the AI provider path and the Outscraper provider path were verified against local mock servers, and the built-in Google Maps fetch against the live public page. For Outscraper, adjust the endpoint in `lib/reviews-fetch.ts` if their API changes.
 
 ---
 
@@ -306,6 +341,11 @@ reviewaudit/
 | 429 | Rate limit or quota exhausted — wait, check billing, or switch model/provider. |
 | “Could not reach the AI provider…” | Check internet/base URL; for Ollama ensure `ollama serve` is running and try `http://localhost:11434/v1`. |
 | CSV imports 0 reviews | Include `text`/`review`/`comment` + `rating`/`stars` columns, or use a Google Maps Scraper export with `user_reviews`. |
+| Link fetch shows **partial** / only 3–5 reviews | Google's public page only exposes a small sample. Add `OUTSCRAPER_API_KEY` (free tier) to `.env.local` and restart for complete fetching, or upload a CSV. Use the Paste reviews tab as a fallback. |
+| “No Chrome, Edge or Chromium browser was found” | Install Google Chrome or Microsoft Edge, or set `REVIEWS_BROWSER_PATH` to the browser executable. Alternatively configure Outscraper or upload a CSV. |
+| “That isn't a Google Maps link” | Use a specific place link (e.g. `google.com/maps/place/…` or `maps.app.goo.gl/…`), not a website or social-media link. |
+| Outscraper 401/402/429 messages | Check `OUTSCRAPER_API_KEY`, API credits, or wait and retry — the UI shows the specific reason. |
+| Link fetch takes long / times out | The built-in fetcher launches Chrome and can take 10–40s. Make sure the app terminal is still running; retry once, or use CSV upload. |
 | Port 3000 in use | `npm run dev -- -p 3001` (and `npm run start -- -p 3001` for production). |
 | Windows folder permissions / OneDrive sync | If saving to `data/reports` fails, set `REVIEWAUDIT_DATA_DIR` to a writable path such as `C:\Users\<you>\reviewaudit-data`. |
 | PDF missing some characters | Built-in PDF fonts sanitise stars/arrows/emoji; custom brand fonts would require registering a `.ttf` in `lib/pdf.tsx`. |
@@ -315,6 +355,6 @@ reviewaudit/
 ## What this v1 is not (and next steps for selling it)
 
 - **Local single-user tool.** There is no auth or billing. Before hosting it for clients, add login, rate limiting and move report storage from the filesystem to a database/object store (the filesystem in `lib/store.ts` is Vercel-serverless-unfriendly).
-- **Review acquisition is external.** The Google Maps Scraper CSV import, paste and generic CSV cover v1. Next: Google Places API import or a built-in scraper job queue.
+- **Review acquisition:** paste a Google Maps link (built-in free fetcher for public business details + a small review sample, or Outscraper via API key for complete fetching), upload a CSV, or paste reviews. Next: Google Business Profile OAuth for owners (official, ongoing access), plus a queue for large batch scraping. Built-in scraping depends on Google's public page layout and may change.
 - **Monetisation hooks to add next:** a “Buy this report” Stripe Payment Link that gates PDF download, white-label logo/colors per report, competitor comparison (import a second business's reviews), and email delivery of the PDF.
 - **Use AI output as a draft.** Keep the disclaimers; verify quotes and claims before sharing. The heuristic demo mode is intentionally simple and not a substitute for the AI analysis.

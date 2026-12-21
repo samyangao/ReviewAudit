@@ -7,6 +7,7 @@ import { parseCsvText, parseReviewsText, reviewsToPasteText } from "../lib/parse
 import { computeStats, gradeFromScore, normalizeDate, toRating } from "../lib/stats";
 import { heuristicAnalysis } from "../lib/heuristic";
 import { buildAnalysisPrompt, parseRawJson } from "../lib/llm";
+import { buildFetchedReviews, mapOutscraperPlace, normalizeGoogleMapsUrl, ReviewFetchError } from "../lib/reviews-fetch";
 import { sampleBusiness, sampleReviews } from "../lib/sample-data";
 
 let passed = 0;
@@ -248,6 +249,96 @@ check("prompt includes review ids", prompt.user.includes("[r1]") && prompt.user.
 check("prompt includes stats", prompt.user.includes('"avgRating":3.8'));
 check("prompt includes schema keys", ["overallScore", "complaints", "replies", "executiveSummary"].every((k) => prompt.system.includes(k)));
 check("prompt warns against inventing", prompt.system.includes("NEVER invent"));
+
+// ---------------------------------------------------------------------------
+// 10. Google Maps link fetching (URL validation + Outscraper mapping)
+// ---------------------------------------------------------------------------
+const validLinks: [string, string][] = [
+  ["https://www.google.com/maps/place/Bella+Restaurant/data=!4m2!3m1!1s0x0:0x0?hl=en", "/maps/place/Bella"],
+  ["maps.google.com/?cid=1234567890", "https://maps.google.com/?cid=1234567890"],
+  ["https://maps.app.goo.gl/AbCdEf123", "maps.app.goo.gl/AbCdEf123"],
+  ["https://goo.gl/maps/xyz789", "goo.gl/maps/xyz789"],
+  ["https://www.google.com.ph/maps/place/Barrio+Fiesta/@14.6,121.0,17z", "google.com.ph/maps/place"],
+  ["https://maps.google.co.uk/maps?q=restaurant+london", "google.co.uk"],
+  ["Hey, check this place: https://maps.app.goo.gl/ShareLink99 — thoughts?", "maps.app.goo.gl/ShareLink99"],
+  ["https://g.page/bella-resto?share", "g.page/bella-resto"],
+];
+for (const [input, expected] of validLinks) {
+  try {
+    const normalized = normalizeGoogleMapsUrl(input);
+    check(`maps link accepted (${input.slice(0, 42)})`, normalized.includes(expected), normalized);
+  } catch (e) {
+    check(`maps link accepted (${input.slice(0, 42)})`, false, String(e));
+  }
+}
+const badLinks = [
+  "https://example.com/maps/place/foo",
+  "https://google.com.evil.com/maps/place/foo",
+  "https://www.google.com/search?q=restaurant",
+  "javascript:alert(1)",
+  "not a link at all",
+  "",
+];
+for (const bad of badLinks) {
+  let threw = false;
+  try {
+    normalizeGoogleMapsUrl(bad);
+  } catch (e) {
+    threw = e instanceof ReviewFetchError && e.status === 400;
+  }
+  check(`maps link rejected (${bad || "empty"})`, threw);
+}
+
+const outscraperPlace = {
+  name: "Bella's Restaurant",
+  category: "Filipino restaurant",
+  full_address: "123 Ayala Ave, Makati",
+  rating: 4.5,
+  reviews: 90,
+  location_link: "https://www.google.com/maps/place/Bella",
+  reviews_data: [
+    {
+      review_id: "a1",
+      author_title: "Maria",
+      review_text: "Great chicken inasal and friendly staff!",
+      review_rating: 5,
+      review_timestamp: 1760000000,
+      owner_answer: "Thank you Maria!",
+    },
+    {
+      review_id: "a2",
+      author_title: "Jose",
+      review_text: "Long wait but the BBQ chicken was worth it.",
+      review_rating: 3,
+      review_datetime_utc: "10/15/2025 12:00:00",
+      owner_answer: null,
+    },
+    { review_id: "a1", author_title: "Maria", review_text: "duplicate should be dropped", review_rating: 5 },
+  ],
+};
+const mapped = mapOutscraperPlace(outscraperPlace, "https://maps.google.com/place/bella", 100);
+eq("outscraper business", [mapped.business.name, mapped.business.category, mapped.business.location], ["Bella's Restaurant", "Filipino restaurant", "123 Ayala Ave, Makati"]);
+eq("outscraper maps link", mapped.business.mapsUrl, "https://www.google.com/maps/place/Bella");
+eq("outscraper review count after dedupe", mapped.reviews.length, 2);
+eq("outscraper first review", [mapped.reviews[0].id, mapped.reviews[0].rating, mapped.reviews[0].author, mapped.reviews[0].replied, mapped.reviews[0].replyText], ["r1", 5, "Maria", true, "Thank you Maria!"]);
+eq("outscraper first review date", mapped.reviews[0].date, new Date(1760000000 * 1000).toISOString().slice(0, 10));
+eq("outscraper second review", [mapped.reviews[1].id, mapped.reviews[1].rating, mapped.reviews[1].author, mapped.reviews[1].replied], ["r2", 3, "Jose", false]);
+check("outscraper second review date parsed", (mapped.reviews[1].date ?? "").startsWith("2025-10-15"), String(mapped.reviews[1].date));
+eq("outscraper meta totals", [mapped.meta.provider, mapped.meta.listedTotal, mapped.meta.listedAvg, mapped.meta.collected, mapped.meta.partial], ["outscraper", 90, 4.5, 2, true]);
+check("outscraper partial warning", mapped.meta.warnings[0]?.includes("2 of 90"), JSON.stringify(mapped.meta.warnings));
+const limited = mapOutscraperPlace(outscraperPlace, "https://maps.google.com/place/bella", 1);
+eq("outscraper limit respected", limited.reviews.length, 1);
+check("outscraper limit warning mentions fetch limit", limited.meta.warnings[0]?.includes("fetch limit is 1"), JSON.stringify(limited.meta.warnings));
+const cleanedFetched = buildFetchedReviews(
+  [
+    { key: "k1", rating: 5, text: "  Loved it  ", author: " Ana " },
+    { key: "k1", rating: 5, text: "duplicate" },
+    { key: "", rating: 2, text: "", author: "RatingOnly" },
+    { key: "", rating: null, text: "", author: "Empty" },
+  ],
+  10,
+);
+eq("buildFetchedReviews cleans + dedupes + keeps rating-only", cleanedFetched.map((r) => [r.id, r.rating, r.author, r.text]), [["r1", 5, "Ana", "Loved it"], ["r2", 2, "RatingOnly", ""]]);
 
 console.log("");
 console.log("Heuristic demo summary for the bundled sample:");
