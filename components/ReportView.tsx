@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Review, Severity, Theme, Report } from "@/lib/types";
+import CopyButton from "./CopyButton";
 import Stars from "./Stars";
 
 function fmtDate(iso: string): string {
@@ -112,46 +113,6 @@ function Quote({
         ) : null}
       </figcaption>
     </figure>
-  );
-}
-
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    let ok = false;
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        ok = true;
-      }
-    } catch {
-      ok = false;
-    }
-    if (!ok) {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        ok = document.execCommand("copy");
-        ta.remove();
-      } catch {
-        ok = false;
-      }
-    }
-    if (ok) {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  return (
-    <button type="button" className={`copy-btn ${copied ? "copied" : ""}`} onClick={() => void copy()}>
-      {copied ? "Copied ✓" : "Copy reply"}
-    </button>
   );
 }
 
@@ -654,7 +615,7 @@ export default function ReportView({ report }: { report: Report }) {
                     <div className="reply-draft">
                       <div className="reply-draft-head">
                         <span className="mini-label">Your reply draft</span>
-                        <CopyButton text={reply.reply} />
+                        <CopyButton text={reply.reply} label="Copy reply" />
                       </div>
                       <p className="reply-text">{reply.reply}</p>
                     </div>

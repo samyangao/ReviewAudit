@@ -9,6 +9,7 @@ Turn a business's customer reviews into a polished, evidence-backed reputation r
 - **"Fix this week" action plan** (quick win / medium lift / project)
 - **3 reply drafts** for the most damaging unanswered negative reviews
 - **Branded PDF report** ready to present on a call or leave with the owner
+- **Sales kit at `/kit`** — suggested PH pricing, copy-paste GCash sales messages, a printable acknowledgment-receipt generator with CSV log, and a delivery checklist (no DTI/PayMongo needed)
 
 It runs locally on **macOS and Windows** with no native dependencies, and works in two modes:
 
@@ -186,6 +187,17 @@ Friendly team and painless cleaning. Easy to book online.
 
 Also accepted: `★★★★★` star headers, `5 | 2026-08-02 | Jamie | Loved it` pipe rows, `Rating: 4` style headers, or a JSON array of `{ rating, text, author, date, replied }`.
 
+### Selling it in the Philippines (manual GCash flow)
+
+Open **`/kit`** (Sales kit in the header) for everything needed to collect your first payments without a DTI or PayMongo account yet:
+
+- Suggested PHP pricing: **₱2,999 intro** (first 3 clients) / **₱3,999 standard** teardown, **₱1,999/mo** monthly check-in
+- Copy-paste scripts: cold DM, walk-in opener, scope reply, follow-up, GCash payment steps, delivery email, referral ask
+- **Acknowledgment receipt generator**: auto receipt numbers, printable receipt (print → save as PDF), saved locally in the browser, CSV export for bookkeeping. It is an acknowledgment receipt, **not an official BIR receipt**
+- Scope reminders + interactive **delivery checklist** saved in the browser
+
+The same templates are in [`docs/sales-kit.md`](docs/sales-kit.md) if you want to copy them into Messenger/email manually. When you have 3–5 paying clients (or need GCash/card checkout), register DTI/BIR, open PayMongo Business with an HTTPS website, and add the in-app pay-to-unlock billing flow.
+
 ---
 
 ## How the analysis works
@@ -211,6 +223,7 @@ reviewaudit/
 ├─ app/
 │  ├─ page.tsx                  Home: hero, intake form, recent reports
 │  ├─ report/[id]/page.tsx      Saved report viewer
+│  ├─ kit/page.tsx              Sales kit: pricing, scripts, receipts, checklist
 │  ├─ manifest.ts               PWA manifest (standalone, icons, theme)
 │  ├─ globals.css               Full design system + responsive + print CSS
 │  ├─ layout.tsx, not-found.tsx, icon.svg
@@ -223,6 +236,10 @@ reviewaudit/
 │  ├─ AuditForm.tsx             Business + paste/CSV/sample intake, live preview
 │  ├─ ReportView.tsx            Cover, charts, themes, quotes, plan, replies, Share
 │  ├─ PwaRegistrar.tsx          Service-worker registration + install banner
+│  ├─ SalesKit.tsx              Kit page: packages, scripts, upgrade callout
+│  ├─ ReceiptGenerator.tsx      Printable acknowledgment receipt + local log + CSV
+│  ├─ KitChecklist.tsx          Delivery checklist persisted in localStorage
+│  ├─ CopyButton.tsx            Shared clipboard button with fallback
 │  └─ Stars.tsx
 ├─ lib/
 │  ├─ types.ts                  Shared data model
@@ -241,6 +258,7 @@ reviewaudit/
 │  ├─ sw.js                     Service worker: offline shell + caches
 │  ├─ offline.html              Offline fallback page
 │  └─ icons/                    icon-192, icon-512, maskable-512, apple-touch-icon
+├─ docs/sales-kit.md            Portable copy of pricing, scripts, receipt + checklist
 ├─ data/reports/                Generated at runtime (gitignored)
 ├─ .env.example
 └─ next.config.ts               serverExternalPackages: ["@react-pdf/renderer"]

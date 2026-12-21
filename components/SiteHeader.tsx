@@ -62,15 +62,23 @@ export default function SiteHeader({ serverHasKey }: { serverHasKey: boolean }) 
           </Link>
 
           <nav className="header-nav" aria-label="Main">
-            {pathname !== "/" ? (
-              <Link href="/" className="nav-link">
-                + New audit
-              </Link>
-            ) : (
+            {pathname === "/" ? (
               <a href="#how-it-works" className="nav-link hide-sm">
                 How it works
               </a>
-            )}
+            ) : null}
+            <Link
+              href="/kit"
+              className={`nav-link ${pathname === "/kit" ? "active" : ""}`}
+              aria-current={pathname === "/kit" ? "page" : undefined}
+            >
+              Sales kit
+            </Link>
+            {pathname !== "/" ? (
+              <Link href="/" className="nav-link hide-sm">
+                + New audit
+              </Link>
+            ) : null}
             <button
               type="button"
               className={`key-pill ${tone}`}
