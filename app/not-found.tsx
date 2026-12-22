@@ -2,8 +2,8 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="shell">
-      <section className="not-found card">
+    <main className="not-found-page">
+      <section className="not-found">
         <p className="eyebrow">404 · Report not found</p>
         <h1>That teardown doesn&apos;t exist on this machine.</h1>
         <p>

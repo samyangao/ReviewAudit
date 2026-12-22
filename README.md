@@ -10,7 +10,7 @@ Turn a business's customer reviews into a polished, evidence-backed reputation r
 - **3 reply drafts** for the most damaging unanswered negative reviews
 - **Branded PDF report** ready to present on a call or leave with the owner
 - **Google Maps link auto-fetch** — paste a business's Google Maps link and pull its name, category, address and reviews automatically (no typing). Built-in free fetcher + Outscraper API for full coverage
-- **Sales kit at `/kit`** — suggested PH pricing, copy-paste GCash sales messages, a printable acknowledgment-receipt generator with CSV log, and a delivery checklist (no DTI/PayMongo needed)
+- **Sales kit at `/kit`** — four tabs (Offers · Scripts · Receipt · Checklist): locked PH launch pricing editable in the browser, personalized copy-paste GCash scripts, a receipt log with printable acknowledgment receipts + CSV export, and a delivery checklist (no DTI/PayMongo needed)
 
 It runs locally on **macOS and Windows** with no native dependencies, and works in two modes:
 
@@ -220,12 +220,12 @@ Also accepted: `★★★★★` star headers, `5 | 2026-08-02 | Jamie | Loved i
 
 Open **`/kit`** (Sales kit in the header) for everything needed to collect your first payments without a DTI or PayMongo account yet:
 
-- Suggested PHP pricing: **₱2,999 intro** (first 3 clients) / **₱3,999 standard** teardown, **₱1,999/mo** monthly check-in
-- Copy-paste scripts: cold DM, walk-in opener, scope reply, follow-up, GCash payment steps, delivery email, referral ask
-- **Acknowledgment receipt generator**: auto receipt numbers, printable receipt (print → save as PDF), saved locally in the browser, CSV export for bookkeeping. It is an acknowledgment receipt, **not an official BIR receipt**
-- Scope reminders + interactive **delivery checklist** saved in the browser
+- **Offers** — locked launch pricing: **Report only ₱1,999**, **Teardown + 20-min walkthrough ₱2,999**, **launch promo first 5 clients ₱1,999** (walkthrough included), **monthly check-in ₱999/mo**, **agency ₱4,999/mo** for up to 5 audits. Prices come from one config (`lib/pricing.ts`) and can be edited in the browser under **Edit prices**; offer cards and scripts update automatically.
+- **Scripts** — personalize once (Business name, Price, GCash number, Area) and every script fills in. Seven copy-paste scripts: first message, walk-in opener, follow-up, what's included, GCash payment, delivery, referral ask.
+- **Receipt** — a receipt log with **New receipt** (form + live preview), auto receipt numbers, printable acknowledgment receipt (print → save as PDF), saved locally in the browser, CSV export for bookkeeping. It is an acknowledgment receipt, **not an official BIR receipt**.
+- **Checklist** — client name field + interactive 9-step delivery checklist with progress, saved in the browser; "Start fresh for next client" resets it.
 
-The same templates are in [`docs/sales-kit.md`](docs/sales-kit.md) if you want to copy them into Messenger/email manually. When you have 3–5 paying clients (or need GCash/card checkout), register DTI/BIR, open PayMongo Business with an HTTPS website, and add the in-app pay-to-unlock billing flow.
+The same templates are in [`docs/sales-kit.md`](docs/sales-kit.md) if you want to copy them into Messenger/email manually. Billing stays manual until the app is deployed and you have DTI + a PayMongo Business account; review pricing after the first 10 paying clients.
 
 ---
 
@@ -239,7 +239,7 @@ The same templates are in [`docs/sales-kit.md`](docs/sales-kit.md) if you want t
    - **Grounding pass:** unknown or malformed review IDs are dropped; themes with zero valid evidence are removed; mention counts and “% of at-risk / 4–5★ reviews” are recomputed from the evidence; reply drafts aimed at 4–5★ reviews are dropped; the letter grade is derived from the model's 0–100 score.
    - Large batches are bounded: up to 1,000 reviews per report, with a prompt budget that prioritises negative and neutral reviews.
 4. **Store** (`lib/store.ts`) — the full report JSON is written to `data/reports/<id>.json`.
-5. **Render** — `/report/<id>` (interactive checklist, copy-reply buttons, print stylesheet) and `/api/reports/<id>/pdf` (react-pdf, multi-page Letter PDF, special glyphs sanitised for built-in fonts).
+5. **Render** — `/report/<id>` (tabbed report: Summary · Issues · Strengths · Actions · Replies; persisted action checklist and editable reply drafts, copy-reply buttons, print stylesheet) and `/api/reports/<id>/pdf` (react-pdf, multi-page Letter PDF, special glyphs sanitised for built-in fonts).
 
 The offline demo mode uses the same pipeline minus the LLM: keyword theme rules, deterministic scoring and templated replies. Its output is clearly labelled as heuristic so it is never mistaken for AI analysis.
 
@@ -250,29 +250,30 @@ The offline demo mode uses the same pipeline minus the LLM: keyword theme rules,
 ```
 reviewaudit/
 ├─ app/
-│  ├─ page.tsx                  Home: hero, intake form, recent reports
+│  ├─ page.tsx                  Home: link-first new audit form, recent reports
 │  ├─ report/[id]/page.tsx      Saved report viewer
-│  ├─ kit/page.tsx              Sales kit: pricing, scripts, receipts, checklist
+│  ├─ kit/page.tsx              Sales kit: Offers · Scripts · Receipt · Checklist
 │  ├─ manifest.ts               PWA manifest (standalone, icons, theme)
-│  ├─ globals.css               Full design system + responsive + print CSS
+│  ├─ globals.css               Simplified neutral design system + responsive + print CSS
 │  ├─ layout.tsx, not-found.tsx, icon.svg
 │  └─ api/
 │     ├─ analyze/route.ts       POST: validate → compute stats → AI/demo → save
 │     ├─ reviews/fetch/route.ts POST: fetch business + reviews from a Google Maps link
 │     └─ reports/[id]/pdf/route.ts   GET: render PDF with react-pdf
 ├─ components/
-│  ├─ SiteHeader.tsx            Brand, status pill, new-audit link
+│  ├─ SiteHeader.tsx            Brand, New audit / Sales kit nav, AI status pill
 │  ├─ SettingsModal.tsx         Provider presets + bring-your-own-key dialog
-│  ├─ AuditForm.tsx             Google Maps link / paste / CSV / sample intake, live preview
-│  ├─ ReportView.tsx            Cover, charts, themes, quotes, plan, replies, Share
+│  ├─ AuditForm.tsx             Link-first intake with paste / CSV / sample fallbacks, inline progress + cancel
+│  ├─ ReportView.tsx            Tabbed report (Summary, Issues, Strengths, Actions, Replies), persisted checklist + reply edits, PDF download
 │  ├─ PwaRegistrar.tsx          Service-worker registration + install banner
-│  ├─ SalesKit.tsx              Kit page: packages, scripts, upgrade callout
-│  ├─ ReceiptGenerator.tsx      Printable acknowledgment receipt + local log + CSV
-│  ├─ KitChecklist.tsx          Delivery checklist persisted in localStorage
+│  ├─ SalesKit.tsx              Kit page: tabs, editable pricing, personalized scripts
+│  ├─ ReceiptGenerator.tsx      Receipt log + form/preview, printable acknowledgment receipt, CSV export
+│  ├─ KitChecklist.tsx          Client field + delivery checklist persisted in localStorage
 │  ├─ CopyButton.tsx            Shared clipboard button with fallback
 │  └─ Stars.tsx
 ├─ lib/
 │  ├─ types.ts                  Shared data model
+│  ├─ pricing.ts                Locked launch pricing defaults, peso formatting, sanitize + localStorage helpers
 │  ├─ parse.ts                  Paste/JSON/CSV + Google Maps Scraper importer
 │  ├─ reviews-fetch.ts          Google Maps link fetch: URL validation, built-in Playwright fetcher, Outscraper provider
 │  ├─ stats.ts                  Deterministic metrics + scoring helpers
@@ -302,7 +303,7 @@ reviewaudit/
 | `npm run dev` | Start dev server at http://localhost:3000 |
 | `npm run build` | Production build (Turbopack) |
 | `npm run start` | Serve the production build |
-| `npm run selftest` | Parsing, CSV (including scraper export), stats, heuristic and prompt checks (`tsx`) |
+| `npm run selftest` | Parsing, CSV (including scraper export), stats, heuristic, prompt and pricing checks (`tsx`) |
 | `npm run icons` | Regenerate PWA icons in `public/icons/` from `scripts/generate-icons.mjs` |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
@@ -316,10 +317,10 @@ reviewaudit/
 
 ### Tested / verified in this build
 
-- `npm run selftest` — **91 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes, forgiving LLM JSON parsing, prompt contents, Google Maps URL validation/security, Outscraper response mapping incl. dedupe/limit/partial warnings).
+- `npm run selftest` — **95 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes, forgiving LLM JSON parsing, prompt contents, Google Maps URL validation/security, Outscraper response mapping incl. dedupe/limit/partial warnings, locked pricing defaults / peso formatting / sanitization).
 - `npm run build` — production build succeeds.
-- End-to-end on the production server — **37 checks passed**: home render, demo analysis + saved report, report page, PDF export (7-page PDF with valid `%PDF` header), validation errors, AI mode against a mock OpenAI-compatible endpoint (grounding drops invalid IDs and positive-review replies, `#30` → `r30` normalisation, server-computed shares), unreachable-provider error message, 404s.
-- Real-browser click-through of the full flow (load sample → demo analysis → report page) with no console errors.
+- Browser verification of the simplified UI (desktop + mobile 320/360) — **132 checks passed**: link-first home, paste / CSV / sample fallbacks, inline Edit, demo report generation, report tabs (Summary · Issues · Strengths · Actions · Replies), expandable quotes and issues, persisted action checklist + reply edits (survive reload), copy reply, Share link fallback, PDF download (valid `%PDF`), Sales kit Offers (locked pricing, edit + persist + reset), Scripts (personalize once, tokens fill all 7 scripts, persist, copy), Receipt (log, new receipt default amount, save, print CSS, printed PDF, CSV export, delete, persist), Checklist (client field, progress, persist, start fresh), Settings modal, 404 page, and zero horizontal overflow at 320px and 360px.
+- Earlier API-level checks (validation errors, AI mode against a mock OpenAI-compatible endpoint with grounding, unreachable-provider error, 404s) remain valid — those API routes were not changed by the UI redesign.
 - PWA checks on the production server: `/manifest.webmanifest` (standalone, icons, shortcut), all icon PNGs (192/512/maskable/apple 180) served as `image/png`, `/sw.js` + `/offline.html` served, service worker **activated and controlling the page**, precache populated (offline page, manifest, icons), and the install banner shows/dismisses when a `beforeinstallprompt` event fires. Offline page caching and cached-page fallbacks are implemented; true airplane-mode behaviour depends on your browser/device.
 - **Google Maps link auto-fetch** verified in three ways:
   - Built-in fetcher against a live Google Maps restaurant page (`Tablo Kitchen x Cafe Timog QC`): returned business name, category, address, 4.6 rating, 1,974 listed count and 3 public reviews in ~14s with `partial: true` and a clear coverage warning.
@@ -334,8 +335,8 @@ reviewaudit/
 
 | Symptom | Fix |
 | --- | --- |
-| `Demo mode · add AI key` in header | Add a key via the header pill, or set `OPENAI_API_KEY` in `.env.local` and restart. Offline demo still works. |
-| “No AI key configured” toast/banner | Same as above, or choose **Run offline demo instead**. |
+| `Demo mode` in header | Add a key via the header pill, or set `OPENAI_API_KEY` in `.env.local` and restart. Offline demo still works. |
+| “No AI key configured” error | Same as above, or choose **Use demo mode** in the result card. |
 | 401 / 403 from provider | Wrong API key or the key lacks access to that model — check in Settings. |
 | 404 from provider | Base URL or model name is wrong (e.g. OpenRouter expects `openai/gpt-4o-mini`). |
 | 429 | Rate limit or quota exhausted — wait, check billing, or switch model/provider. |
