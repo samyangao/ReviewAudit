@@ -347,6 +347,7 @@ reviewaudit/
 | Outscraper 401/402/429 messages | Check `OUTSCRAPER_API_KEY`, API credits, or wait and retry — the UI shows the specific reason. |
 | Link fetch takes long / times out | The built-in fetcher launches Chrome and can take 10–40s. Make sure the app terminal is still running; retry once, or use CSV upload. |
 | Port 3000 in use | `npm run dev -- -p 3001` (and `npm run start -- -p 3001` for production). |
+| Hydration failed after switching between `npm run start` and `npm run dev` on the same port | A service worker from the earlier production/PWA run can serve stale JS against fresh dev HTML. Dev mode now auto-unregisters it, clears caches and reloads once — just refresh the page (twice at most). If it persists, hard-reload (`Ctrl+Shift+R`), or open DevTools → Application → Service Workers → Unregister, then disable extensions that modify the page. |
 | Windows folder permissions / OneDrive sync | If saving to `data/reports` fails, set `REVIEWAUDIT_DATA_DIR` to a writable path such as `C:\Users\<you>\reviewaudit-data`. |
 | PDF missing some characters | Built-in PDF fonts sanitise stars/arrows/emoji; custom brand fonts would require registering a `.ttf` in `lib/pdf.tsx`. |
 

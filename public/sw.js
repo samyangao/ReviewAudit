@@ -1,5 +1,5 @@
 /* ReviewAudit service worker — offline shell, last-viewed report fallback, static asset cache. */
-const VERSION = "reviewaudit-v3";
+const VERSION = "reviewaudit-v4";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline.html";

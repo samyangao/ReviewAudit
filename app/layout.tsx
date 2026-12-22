@@ -30,11 +30,21 @@ export const viewport: Viewport = {
   themeColor: "#15352b",
 };
 
+/**
+ * Dev-only inline cleanup: runs from the freshly served HTML before React hydrates.
+ * If an older production PWA service worker still controls this origin (e.g. the
+ * user ran `npm run start` earlier on the same localhost port), it unregisters it,
+ * clears caches and reloads once so the dev bundle is never mixed with stale assets.
+ */
+const DEV_SW_CLEANUP_SCRIPT = `(function(){try{if(!("serviceWorker" in navigator))return;var hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.getRegistrations().then(function(regs){var work=regs.length?Promise.all(regs.map(function(r){return r.unregister();})):Promise.resolve();return work.then(function(){if(!("caches" in window))return;return caches.keys().then(function(keys){return Promise.all(keys.map(function(k){return caches.delete(k);}));});}).then(function(){if(hadController){location.reload();}});}).catch(function(){});}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const serverHasKey = Boolean(process.env.OPENAI_API_KEY?.trim());
+  const isDev = process.env.NODE_ENV !== "production";
   return (
     <html lang="en">
       <body>
+        {isDev ? <script dangerouslySetInnerHTML={{ __html: DEV_SW_CLEANUP_SCRIPT }} /> : null}
         <SiteHeader serverHasKey={serverHasKey} />
         {children}
         <PwaRegistrar />

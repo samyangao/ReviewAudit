@@ -94,12 +94,26 @@ export default function PwaRegistrar() {
     let loadHandler: (() => void) | null = null;
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       loadHandler = () => {
-        navigator.serviceWorker.register("/sw.js").catch((err) => {
+        navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch((err) => {
           console.warn("[ReviewAudit] Service worker registration failed:", err);
         });
       };
       if (document.readyState === "complete") loadHandler();
       else window.addEventListener("load", loadHandler, { once: true });
+    } else if (process.env.NODE_ENV !== "production" && "serviceWorker" in navigator) {
+      // Development: remove any service worker + caches left over from an earlier
+      // production/PWA run on this origin. A stale worker serves old JS chunks
+      // against fresh dev HTML, which causes React hydration mismatches.
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => undefined);
+      if ("caches" in window) {
+        caches
+          .keys()
+          .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+          .catch(() => undefined);
+      }
     }
 
     const onBeforeInstall = (event: Event) => {
