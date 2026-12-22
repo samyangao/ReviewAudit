@@ -7,7 +7,10 @@ import { parseCsvText, parseReviewsText, reviewsToPasteText } from "../lib/parse
 import { computeStats, gradeFromScore, normalizeDate, toRating } from "../lib/stats";
 import { heuristicAnalysis } from "../lib/heuristic";
 import { buildAnalysisPrompt, parseRawJson } from "../lib/llm";
-import { buildFetchedReviews, mapOutscraperPlace, normalizeGoogleMapsUrl, ReviewFetchError } from "../lib/reviews-fetch";
+import { buildFetchedReviews, getReviewFetchProvider, isServerlessRuntime, mapOutscraperPlace, normalizeGoogleMapsUrl, ReviewFetchError } from "../lib/reviews-fetch";
+import { createAccessToken, isAccessGateEnabled, isValidAccessCode, safeNextPath, verifyAccessToken } from "../lib/access";
+import { getClientIp, getRateLimitRule } from "../lib/rate-limit";
+import { getSupabaseConfig, reportToMeta, reportToRow, rowToMeta, storageBackend } from "../lib/store";
 import { sampleBusiness, sampleReviews } from "../lib/sample-data";
 
 let passed = 0;
@@ -366,6 +369,121 @@ const cleanedFetched = buildFetchedReviews(
   10,
 );
 eq("buildFetchedReviews cleans + dedupes + keeps rating-only", cleanedFetched.map((r) => [r.id, r.rating, r.author, r.text]), [["r1", 5, "Ana", "Loved it"], ["r2", 2, "RatingOnly", ""]]);
+
+// ---------------------------------------------------------------------------
+// 10. Deployment helpers: access gate, rate-limit rules, Supabase row mapping
+// ---------------------------------------------------------------------------
+function withEnv(vars: Record<string, string | undefined>, fn: () => void): void {
+  const prev: Record<string, string | undefined> = {};
+  for (const key of Object.keys(vars)) {
+    prev[key] = process.env[key];
+    if (vars[key] === undefined) delete process.env[key];
+    else process.env[key] = vars[key];
+  }
+  try {
+    fn();
+  } finally {
+    for (const key of Object.keys(prev)) {
+      if (prev[key] === undefined) delete process.env[key];
+      else process.env[key] = prev[key];
+    }
+  }
+}
+
+withEnv({ APP_ACCESS_PASSWORD: "secret-code", APP_SESSION_SECRET: "signing-secret" }, () => {
+  check("access gate enabled when password set", isAccessGateEnabled());
+  const token = createAccessToken(1_800_000_000_000);
+  check("access token verifies", verifyAccessToken(token, 1_800_000_000_000 + 1000));
+  const tampered = `${token.slice(0, -1)}${token.endsWith("A") ? "B" : "A"}`;
+  check("access token rejects tampering", !verifyAccessToken(tampered, 1_800_000_000_000 + 1000));
+  check(
+    "access token expires",
+    !verifyAccessToken(createAccessToken(1_800_000_000_000), 1_800_000_000_000 + 31 * 24 * 60 * 60 * 1000),
+  );
+  check("access code compares safely", isValidAccessCode(" secret-code ") && !isValidAccessCode("wrong"));
+});
+withEnv({ APP_ACCESS_PASSWORD: undefined, APP_SESSION_SECRET: undefined }, () => {
+  check("access gate disabled without password", !isAccessGateEnabled());
+});
+eq(
+  "safeNextPath blocks open redirects",
+  [
+    safeNextPath("/report/ra-abc"),
+    safeNextPath("//evil.com"),
+    safeNextPath("https://evil.com"),
+    safeNextPath("/api/analyze"),
+    safeNextPath("/access?x=1"),
+    safeNextPath(null),
+  ],
+  ["/report/ra-abc", "/", "/", "/", "/", "/"],
+);
+
+withEnv({ RATE_LIMIT_ANALYZE_MAX: "3", RATE_LIMIT_ANALYZE_WINDOW_SEC: "60" }, () => {
+  eq("rate limit env override", getRateLimitRule("analyze"), { limit: 3, windowSec: 60 });
+});
+withEnv(
+  {
+    RATE_LIMIT_ANALYZE_MAX: undefined,
+    RATE_LIMIT_ANALYZE_WINDOW_SEC: undefined,
+    RATE_LIMIT_FETCH_MAX: undefined,
+    RATE_LIMIT_FETCH_WINDOW_SEC: undefined,
+    RATE_LIMIT_ACCESS_MAX: undefined,
+    RATE_LIMIT_ACCESS_WINDOW_SEC: undefined,
+  },
+  () => {
+    eq(
+      "rate limit defaults",
+      [getRateLimitRule("analyze"), getRateLimitRule("fetch"), getRateLimitRule("access")],
+      [
+        { limit: 10, windowSec: 600 },
+        { limit: 8, windowSec: 600 },
+        { limit: 15, windowSec: 900 },
+      ],
+    );
+  },
+);
+eq("client ip from x-forwarded-for", getClientIp(new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" })), "203.0.113.9");
+eq("client ip fallback unknown", getClientIp(new Headers()), "unknown");
+
+const testReport = {
+  id: "ra-test123456",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  engine: "demo" as const,
+  model: "heuristic-demo",
+  business: sampleBusiness,
+  stats,
+  analysis,
+  reviews: sampleReviews,
+};
+const row = reportToRow(testReport);
+eq(
+  "reportToRow maps metadata",
+  [row.id, row.business_name, row.category, row.score, row.grade, row.engine, row.total, row.avg_rating],
+  [testReport.id, sampleBusiness.name, sampleBusiness.category ?? null, analysis.overallScore, analysis.grade, "demo", stats.total, stats.avgRating],
+);
+eq("rowToMeta round-trip", rowToMeta(row), reportToMeta(testReport));
+withEnv({ SUPABASE_URL: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined }, () => {
+  eq("storage backend local by default", storageBackend(), "local");
+});
+withEnv({ SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-key" }, () => {
+  eq("storage backend supabase when configured", storageBackend(), "supabase");
+  eq("supabase config table default", getSupabaseConfig()?.table, "reports");
+});
+let partialSupabaseThrew = false;
+try {
+  withEnv({ SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: undefined }, () => getSupabaseConfig());
+} catch {
+  partialSupabaseThrew = true;
+}
+check("partial supabase config throws", partialSupabaseThrew);
+
+withEnv({ VERCEL: "1" }, () => check("serverless runtime detected on Vercel", isServerlessRuntime()));
+withEnv({ VERCEL: undefined, AWS_LAMBDA_FUNCTION_NAME: undefined, NETLIFY: undefined, CF_PAGES: undefined }, () => {
+  check("serverless runtime false locally", !isServerlessRuntime());
+});
+withEnv({ REVIEWS_FETCH_PROVIDER: undefined, OUTSCRAPER_API_KEY: "test-key" }, () => {
+  eq("fetch provider uses outscraper when key set", getReviewFetchProvider(), "outscraper");
+});
 
 console.log("");
 console.log("Heuristic demo summary for the bundled sample:");

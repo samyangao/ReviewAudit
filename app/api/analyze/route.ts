@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { heuristicAnalysis } from "@/lib/heuristic";
 import { analyzeWithLlm, LlmError, resolveLlmConfig } from "@/lib/llm";
 import { computeStats, toRating } from "@/lib/stats";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { saveReport } from "@/lib/store";
 import type { AnalyzeRequest, BusinessInfo, Engine, Report, Review } from "@/lib/types";
 
@@ -14,6 +15,9 @@ function text(value: unknown, max: number): string {
 }
 
 export async function POST(request: Request) {
+  const limit = await checkRateLimit("analyze", getClientIp(request.headers));
+  if (!limit.allowed) return rateLimitResponse(limit);
+
   let body: AnalyzeRequest;
   try {
     body = (await request.json()) as AnalyzeRequest;
@@ -122,7 +126,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Failed to save report:", error);
     return NextResponse.json(
-      { error: "The report was generated but could not be saved to disk. Check folder permissions." },
+      { error: "The report was generated but could not be saved. Check the storage configuration and try again." },
       { status: 500 },
     );
   }

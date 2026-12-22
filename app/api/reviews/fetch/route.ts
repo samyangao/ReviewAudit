@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { fetchGoogleMapsReviews, ReviewFetchError } from "@/lib/reviews-fetch";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
 export async function POST(request: Request) {
+  const limit = await checkRateLimit("fetch", getClientIp(request.headers));
+  if (!limit.allowed) return rateLimitResponse(limit);
+
   let body: { url?: unknown } = {};
   try {
     body = (await request.json()) as { url?: unknown };

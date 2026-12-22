@@ -253,13 +253,16 @@ reviewaudit/
 │  ├─ page.tsx                  Home: hero, intake form, recent reports
 │  ├─ report/[id]/page.tsx      Saved report viewer
 │  ├─ kit/page.tsx              Sales kit: pricing, scripts, receipts, checklist
+│  ├─ access/page.tsx           Access-code gate page (when APP_ACCESS_PASSWORD is set)
 │  ├─ manifest.ts               PWA manifest (standalone, icons, theme)
 │  ├─ globals.css               Full design system + responsive + print CSS
 │  ├─ layout.tsx, not-found.tsx, icon.svg
 │  └─ api/
-│     ├─ analyze/route.ts       POST: validate → compute stats → AI/demo → save
-│     ├─ reviews/fetch/route.ts POST: fetch business + reviews from a Google Maps link
+│     ├─ access/route.ts        POST: verify access code + set signed session cookie
+│     ├─ analyze/route.ts       POST: rate limit → validate → stats → AI/demo → save
+│     ├─ reviews/fetch/route.ts POST: rate limit → fetch business + reviews from a Maps link
 │     └─ reports/[id]/pdf/route.ts   GET: render PDF with react-pdf
+├─ proxy.ts                     Access gate (Next 16 Proxy): page redirects + API 401s
 ├─ components/
 │  ├─ SiteHeader.tsx            Brand, status pill, new-audit link
 │  ├─ SettingsModal.tsx         Provider presets + bring-your-own-key dialog
@@ -274,23 +277,28 @@ reviewaudit/
 ├─ lib/
 │  ├─ types.ts                  Shared data model
 │  ├─ parse.ts                  Paste/JSON/CSV + Google Maps Scraper importer
-│  ├─ reviews-fetch.ts          Google Maps link fetch: URL validation, built-in Playwright fetcher, Outscraper provider
+│  ├─ reviews-fetch.ts          Google Maps link fetch: URL validation, built-in Playwright fetcher (local only), Outscraper provider
 │  ├─ stats.ts                  Deterministic metrics + scoring helpers
 │  ├─ heuristic.ts              Offline demo analyzer
 │  ├─ llm.ts                    Prompt, OpenAI-compatible call, Zod + grounding
 │  ├─ llm-config.ts             Browser localStorage config + presets
+│  ├─ access.ts                 Access-code verification + signed session tokens
+│  ├─ rate-limit.ts             Per-IP limits (Upstash REST or in-memory fallback)
 │  ├─ sample-data.ts            38-review fictional sample
 │  ├─ pdf.tsx                   Branded react-pdf report
-│  └─ store.ts                  Local JSON storage in ./data/reports
+│  └─ store.ts                  Report storage: Supabase Postgres when configured, local JSON fallback
 ├─ scripts/
-│  ├─ selftest.ts               Parsing/stats/heuristic/prompt checks
+│  ├─ selftest.ts               Parsing/stats/heuristic/prompt/deployment-helper checks
 │  └─ generate-icons.mjs        Builds the PWA/home-screen PNG icons (sharp)
 ├─ public/
 │  ├─ sw.js                     Service worker: offline shell + caches
 │  ├─ offline.html              Offline fallback page
 │  └─ icons/                    icon-192, icon-512, maskable-512, apple-touch-icon
+├─ supabase/schema.sql          Reports table + RLS setup (run in Supabase SQL editor)
 ├─ docs/sales-kit.md            Portable copy of pricing, scripts, receipt + checklist
-├─ data/reports/                Generated at runtime (gitignored)
+├─ docs/deployment.md           Step-by-step Vercel + Supabase Singapore + Outscraper guide
+├─ data/reports/                Generated at runtime for local mode (gitignored)
+├─ vercel.json                  Pins Vercel Functions to Singapore (sin1)
 ├─ .env.example
 └─ next.config.ts               serverExternalPackages: ["@react-pdf/renderer", "playwright-core"]
 ```
@@ -302,21 +310,23 @@ reviewaudit/
 | `npm run dev` | Start dev server at http://localhost:3000 |
 | `npm run build` | Production build (Turbopack) |
 | `npm run start` | Serve the production build |
-| `npm run selftest` | Parsing, CSV (including scraper export), stats, heuristic and prompt checks (`tsx`) |
+| `npm run selftest` | Parsing, CSV (including scraper export), stats, heuristic, prompt, access-token, rate-limit, storage-row and serverless checks (`tsx`) |
 | `npm run icons` | Regenerate PWA icons in `public/icons/` from `scripts/generate-icons.mjs` |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 
 ### Data & privacy
 
-- Saved reports live in `data/reports/*.json` (override with `REVIEWAUDIT_DATA_DIR`). Delete that folder to reset; it is gitignored.
-- With no AI key, nothing leaves your machine.
-- With AI mode, the reviews (truncated/bounded) are sent only to the provider/base URL you configured, from your local server.
-- The browser-stored API key stays in `localStorage` for this origin and is transmitted only to your local app server.
+- Locally, saved reports live in `data/reports/*.json` (override with `REVIEWAUDIT_DATA_DIR`). Delete that folder to reset; it is gitignored.
+- In production (Supabase configured), reports are stored in the Supabase Postgres `reports` table; only the server-side service role key can access it (RLS enabled, no public policies).
+- With no AI key, nothing leaves your machine (except an Outscraper link fetch if you paste a Google Maps link with an Outscraper key configured).
+- With AI mode, the reviews (truncated/bounded) are sent only to the provider/base URL you configured, from your server.
+- The browser-stored API key stays in `localStorage` for this origin and is transmitted only to the app server.
+- When `APP_ACCESS_PASSWORD` is set, pages require the access code and all API routes require the signed session cookie.
 
 ### Tested / verified in this build
 
-- `npm run selftest` — **95 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes incl. restaurant food/atmosphere coverage, forgiving LLM JSON parsing, prompt contents, Google Maps URL validation/security, Outscraper response mapping incl. dedupe/limit/partial warnings).
+- `npm run selftest` — **115 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes incl. restaurant food/atmosphere coverage, forgiving LLM JSON parsing, prompt contents, Google Maps URL validation/security, Outscraper response mapping incl. dedupe/limit/partial warnings, access-token signing/expiry, safe redirect paths, rate-limit rules/IP extraction, Supabase row mapping, partial-config guard, serverless runtime detection).
 - `npm run build` — production build succeeds.
 - End-to-end on the production server — **37 checks passed**: home render, demo analysis + saved report, report page, PDF export (7-page PDF with valid `%PDF` header), validation errors, AI mode against a mock OpenAI-compatible endpoint (grounding drops invalid IDs and positive-review replies, `#30` → `r30` normalisation, server-computed shares), unreachable-provider error message, 404s.
 - Real-browser click-through of the full flow (load sample → demo analysis → report page) with no console errors.
@@ -327,6 +337,21 @@ reviewaudit/
   - Real-browser flow: invalid link → inline error; valid link → staged fetching state → coverage card + Step 01 auto-filled → preview → report generated for the fetched business; real-data report/PDF checked and heuristic praise corrected for restaurant reviews (food & atmosphere themes instead of "office").
 
 > Live Outscraper and AI-provider validation requires real keys in `.env.local` (`OUTSCRAPER_API_KEY`, `OPENAI_API_KEY`); in this environment the AI and Outscraper paths were verified against local mock servers, and the built-in Google Maps fetch against the live public page. For Outscraper, adjust the endpoint in `lib/reviews-fetch.ts` if their API changes.
+
+- **Deployment wiring simulation** (production `next start` with `VERCEL=1`, mock Supabase PostgREST + mock Outscraper) — **35 checks passed**: unauth redirect to `/access`, API `401`s, public PWA assets, wrong/right access code + signed cookie, report saved to Supabase (not local disk), report reload + recent list from Supabase, PDF from Supabase-stored report, Outscraper fetch on serverless, `429` + `Retry-After` for analyze/fetch/access limits, no server/browser errors. Serverless without Outscraper key returns `503` `builtin_unavailable` (unit-verified).
+
+---
+
+## Deployment (Vercel + Supabase Singapore + Outscraper)
+
+The app is ready to host as a private preview. Full step-by-step instructions are in [`docs/deployment.md`](docs/deployment.md). Summary:
+
+1. **Supabase (Singapore)** — create a project, run `supabase/schema.sql` in the SQL editor, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server-side only). Reports move from `data/reports/*.json` to the `reports` Postgres table automatically when those vars are present.
+2. **Outscraper** — set `OUTSCRAPER_API_KEY`; link fetching uses Outscraper automatically and the built-in Playwright fetcher is disabled on serverless hosts (clear `503` hint if the key is missing).
+3. **Access gate** — set `APP_ACCESS_PASSWORD` (and optionally `APP_SESSION_SECRET`); unauthenticated pages redirect to `/access`, APIs return `401`, and a signed `httpOnly` cookie lasts 30 days. Leave it empty for local dev.
+4. **Rate limits** — `/api/analyze`, `/api/reviews/fetch` and `/api/access` are limited per IP (`429` + `Retry-After`). Add `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` so limits are shared across Vercel instances; otherwise an in-memory per-instance fallback is used.
+5. **Vercel** — import the repo, add env vars, deploy. `vercel.json` pins Functions to Singapore (`sin1`) to match Supabase.
+6. **Post-deploy** — test the gate, save/reload a report, PDF download, Outscraper link fetch, rate-limit `429`, PWA install/offline, and mobile layout.
 
 ---
 
@@ -350,12 +375,16 @@ reviewaudit/
 | Hydration failed after switching between `npm run start` and `npm run dev` on the same port | A service worker from the earlier production/PWA run can serve stale JS against fresh dev HTML. Dev mode now auto-unregisters it, clears caches and reloads once — just refresh the page (twice at most). If it persists, hard-reload (`Ctrl+Shift+R`), or open DevTools → Application → Service Workers → Unregister, then disable extensions that modify the page. |
 | Windows folder permissions / OneDrive sync | If saving to `data/reports` fails, set `REVIEWAUDIT_DATA_DIR` to a writable path such as `C:\Users\<you>\reviewaudit-data`. |
 | PDF missing some characters | Built-in PDF fonts sanitise stars/arrows/emoji; custom brand fonts would require registering a `.ttf` in `lib/pdf.tsx`. |
+| Redirected to `/access` or API returns `401 Access code required` | The access gate is on (`APP_ACCESS_PASSWORD` is set). Enter the access code, or clear the `ra_access` cookie to re-lock. Locally, leave `APP_ACCESS_PASSWORD` empty to disable the gate. |
+| `429 Too many requests` | Per-IP rate limit hit (`/api/analyze`, `/api/reviews/fetch`, `/api/access`). Wait for `Retry-After`, or adjust `RATE_LIMIT_*` env vars. Use Upstash on Vercel for shared limits. |
+| `Report storage is not configured` on Vercel | Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the Vercel project and redeploy. Vercel refuses to write reports to its ephemeral filesystem. |
+| `Built-in browser fetching isn't available on serverless hosting` | Add `OUTSCRAPER_API_KEY` in Vercel for Google Maps link fetching, or use Paste reviews / Upload CSV. The built-in Playwright fetcher only works locally. |
 
 ---
 
 ## What this v1 is not (and next steps for selling it)
 
-- **Local single-user tool.** There is no auth or billing. Before hosting it for clients, add login, rate limiting and move report storage from the filesystem to a database/object store (the filesystem in `lib/store.ts` is Vercel-serverless-unfriendly).
+- **Local single-user tool by default.** Billing and user accounts are not built yet. For hosting, the repo now includes a Supabase storage adapter, an access-code gate, per-IP rate limits and a serverless-safe Outscraper fetch path — see [`docs/deployment.md`](docs/deployment.md).
 - **Review acquisition:** paste a Google Maps link (built-in free fetcher for public business details + a small review sample, or Outscraper via API key for complete fetching), upload a CSV, or paste reviews. Next: Google Business Profile OAuth for owners (official, ongoing access), plus a queue for large batch scraping. Built-in scraping depends on Google's public page layout and may change.
 - **Monetisation hooks to add next:** a “Buy this report” Stripe Payment Link that gates PDF download, white-label logo/colors per report, competitor comparison (import a second business's reviews), and email delivery of the PDF.
 - **Use AI output as a draft.** Keep the disclaimers; verify quotes and claims before sharing. The heuristic demo mode is intentionally simple and not a substitute for the AI analysis.

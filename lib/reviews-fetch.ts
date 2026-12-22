@@ -55,6 +55,11 @@ export function getReviewFetchLimit(): number {
   return Math.max(1, Math.min(500, Math.floor(raw)));
 }
 
+/** True on Vercel/Lambda-style serverless hosts where launching a local browser is not possible. */
+export function isServerlessRuntime(): boolean {
+  return Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY || process.env.CF_PAGES);
+}
+
 /** Pick Outscraper when its key is configured; otherwise use the free built-in fetcher. */
 export function getReviewFetchProvider(): ReviewFetchProvider {
   const explicit = (process.env.REVIEWS_FETCH_PROVIDER || "").trim().toLowerCase();
@@ -293,7 +298,7 @@ async function fetchWithOutscraper(normalizedUrl: string, limit: number): Promis
       "No Outscraper API key configured.",
       400,
       "missing_outscraper_key",
-      "Add OUTSCRAPER_API_KEY to .env.local and restart, or use the built-in fetcher.",
+      "Add OUTSCRAPER_API_KEY to .env.local (or your hosting environment) and restart, or use Paste reviews / Upload CSV.",
     );
   }
   const customBase = (process.env.OUTSCRAPER_API_BASE || "").trim().replace(/\/+$/, "");
@@ -327,7 +332,7 @@ async function fetchWithOutscraper(normalizedUrl: string, limit: number): Promis
 
     if (res.status === 401 || res.status === 403) {
       throw new ReviewFetchError(
-        "Outscraper rejected the API key. Check OUTSCRAPER_API_KEY in .env.local and restart.",
+        "Outscraper rejected the API key. Check OUTSCRAPER_API_KEY and restart.",
         502,
         "outscraper_auth",
       );
@@ -728,5 +733,13 @@ export async function fetchGoogleMapsReviews(rawUrl: string): Promise<ReviewFetc
   const limit = getReviewFetchLimit();
   const provider = getReviewFetchProvider();
   if (provider === "outscraper") return fetchWithOutscraper(normalized, limit);
+  if (isServerlessRuntime()) {
+    throw new ReviewFetchError(
+      "Built-in browser fetching isn't available on serverless hosting.",
+      503,
+      "builtin_unavailable",
+      "Add OUTSCRAPER_API_KEY in your hosting environment for link fetching, or use Paste reviews / Upload CSV.",
+    );
+  }
   return fetchWithBuiltin(normalized, limit);
 }
