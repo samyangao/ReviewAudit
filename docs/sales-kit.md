@@ -6,39 +6,43 @@ Use this kit to sell your first teardowns **before** you have a DTI registration
 
 ---
 
-## 1. Offers & suggested pricing (PHP)
+## 1. Offers & launch pricing (PHP)
+
+These are the locked launch prices. Review them after your first 10 paying clients. Extra locations or batches over 100 reviews should be quoted separately.
 
 | Offer | Price | What's included |
 | --- | --- | --- |
-| **Intro teardown** (first 3 clients) | **₱2,999** one-time | One location, up to 100 Google reviews, branded PDF report, fix-this-week plan, 3 reply drafts, 20-minute walkthrough, delivered within 48 hours |
-| **Standard teardown** | **₱3,999** one-time | Same scope as above |
-| **Monthly check-in** (after they trust you) | **₱1,999 / month** | Monthly re-run for one location, what changed since last month, fresh reply drafts — delivered manually while billing is offline |
+| **Report only** | **₱1,999** one-time | One location, up to 100 Google reviews, branded PDF report, fix-this-week action plan, up to 3 reply drafts, delivered within 48 hours. No walkthrough call. |
+| **Teardown + walkthrough** | **₱2,999** one-time | Everything in Report only, plus a 20-minute walkthrough call. |
+| **Launch promo** (first **5** clients) | **₱1,999** | Teardown + walkthrough at the Report-only price — walkthrough included. |
+| **Monthly check-in** | **₱999 / month** | Monthly re-run for one location, what changed since last month, fresh reply drafts. Cancel anytime. |
+| **Agency / multi-branch** | **₱4,999 / month** | Up to **5** audits per month. |
 
-Prices are suggestions — adjust per client. Extra locations or batches over 100 reviews should be quoted separately.
+If you change prices later, update the offer cards and scripts in `components/SalesKit.tsx`, the receipt default amount in `components/ReceiptGenerator.tsx`, and this doc.
 
 ---
 
 ## 2. How payment works today (no DTI / no PayMongo)
 
-1. **Quote** — use the scripts below. Intro ₱2,999 for the first 3 clients, then ₱3,999.
-2. **Collect** — GCash number/QR, Maya, bank transfer, or PayPal (for overseas clients). Ask the client to put the **business name in the GCash note** and send a **screenshot or reference number**.
+1. **Quote** — use the scripts below. Launch promo: first 5 clients pay ₱1,999 with the walkthrough included. After that: ₱2,999 with walkthrough, or ₱1,999 report only.
+2. **Collect** — GCash/Maya, bank transfer, or PayPal (for overseas clients). Ask the client to put the **business name in the GCash note** and send a **screenshot or reference number**.
 3. **Log it** — fill in the acknowledgment receipt at `/kit`, save it, send the printed PDF to the client, and download the CSV for your records.
-4. **Deliver** — run the audit on their real reviews in ReviewAudit → **Download PDF** → send with the delivery message → 20-minute walkthrough within 48 hours.
+4. **Deliver** — run the audit on their real reviews in ReviewAudit → **Download PDF** → send with the delivery message → 20-minute walkthrough (when included) within 48 hours.
 
-**Why not PayMongo Payment Links yet?** A PayMongo Individual account only supports QR Ph. GCash checkout, e-wallets and cards on a website require a Sole Proprietor (DTI) account with a live website, subject to approval. Once you have DTI + an HTTPS site, the in-app PayMongo pay-to-unlock flow can be added.
+**Why not PayMongo Payment Links yet?** A PayMongo Individual account only supports QR Ph. GCash checkout, e-wallets and cards on a website require a Sole Proprietor (DTI) account with a live website, subject to approval. Billing stays manual until the app is deployed and you have DTI + a PayMongo Business account.
 
 ---
 
 ## 3. Copy-paste scripts
 
-Replace every `[bracket]` with real details. One specific observation from their reviews beats a paragraph of hype.
+Replace every `[bracket]` with real details. One real observation from their reviews beats a paragraph of hype.
 
 ### Cold DM / Messenger opener
 
 ```text
 Hi [Business name] team — I was reading your Google reviews and noticed [one specific thing, e.g. "a few customers mention long waits"]. I put together a short reputation teardown for [Business name]: an overall score, the top issues customers mention (with real quotes), what customers love, and 5 fixes for this week.
 
-It's a [N]-page PDF plus a 20-minute walkthrough. My intro price for my first 3 clients is ₱2,999 (regular ₱3,999).
+It's a PDF report plus a 20-minute walkthrough. My launch price for my first 5 clients is ₱1,999 with the walkthrough included (regular ₱2,999).
 
 Want me to send a free one-page preview for [Business name]?
 ```
@@ -48,17 +52,18 @@ Want me to send a free one-page preview for [Business name]?
 ```text
 Hi, I'm [Your name] — I help local businesses around [area] turn their Google reviews into more bookings. I'm not selling ads or software.
 
-I looked at [Business name]'s reviews and made a free one-page preview of what customers keep mentioning. Can I show you? If it's useful, the full teardown is a [N]-page PDF with the top fixes and ready-to-edit reply drafts — ₱2,999 for my first 3 clients (regular ₱3,999).
+I looked at [Business name]'s reviews and made a free one-page preview of what customers keep mentioning. Can I show you? If it's useful, the full teardown is a PDF report with the top fixes and ready-to-edit reply drafts — ₱1,999 for my first 5 clients with the walkthrough included (regular ₱2,999).
 ```
 
 ### "What's included?" reply
 
 ```text
-Happy to explain what's included. The teardown is ₱3,999 (₱2,999 for my first 3 clients) and covers one location and up to 100 Google reviews:
+Happy to explain what's included. There are two options:
 
-- A branded PDF report: reputation score, ranked complaint themes with real quotes, and what customers love
-- A fix-this-week action plan and up to 3 reply drafts for unanswered negative reviews
-- A 20-minute walkthrough call
+- Report only: ₱1,999 — branded PDF report, fix-this-week action plan and up to 3 reply drafts
+- Teardown + walkthrough: ₱2,999 — everything in Report only plus a 20-minute walkthrough call
+
+My launch promo for the first 5 clients is ₱1,999 with the walkthrough included. Each option covers one location and up to 100 Google reviews.
 
 Delivery is within 48 hours of payment. It doesn't include posting replies for you or removing reviews — those stay in your control. Want me to send a free one-page preview first?
 ```
@@ -66,7 +71,7 @@ Delivery is within 48 hours of payment. It doesn't include posting replies for y
 ### Follow-up after 3 days
 
 ```text
-Hi [Name], just following up on the reputation teardown for [Business name]. I noticed [specific observation] in your recent reviews and the fix looks straightforward. I have one intro slot left at ₱2,999 (regular ₱3,999) — want me to send the free preview so you can see what's inside before deciding?
+Hi [Name], just following up on the reputation teardown for [Business name]. I noticed [specific observation] in your recent reviews and the fix looks straightforward. I still have a launch slot at ₱1,999 with the walkthrough included (regular ₱2,999) — want me to send the free preview so you can see what's inside before deciding?
 ```
 
 ### Get paid via GCash
@@ -76,7 +81,7 @@ Great — here's how to confirm your teardown for [Business name]:
 
 1. Send ₱[amount] via GCash to [GCash number] or scan the QR I sent. Please put "[Business name]" in the note.
 2. Send me a screenshot of the receipt or the GCash reference number.
-3. I'll send your acknowledgment receipt and start right away. Your PDF + 20-minute walkthrough will be delivered within 48 hours.
+3. I'll send your acknowledgment receipt and start right away. Your PDF (and walkthrough, if included) will be delivered within 48 hours.
 
 Prefer Maya or bank transfer? Tell me and I'll send those details.
 ```
@@ -86,7 +91,7 @@ Prefer Maya or bank transfer? Tell me and I'll send those details.
 ```text
 Hi [Name],
 
-Attached is your reputation teardown for [Business name] — a [N]-page PDF covering:
+Attached is your reputation teardown for [Business name] — a PDF report covering:
 
 - Your reputation score and what's driving it
 - The top issues customers mention, with quotes from real reviews
@@ -96,7 +101,7 @@ Attached is your reputation teardown for [Business name] — a [N]-page PDF cove
 
 I've also attached your acknowledgment receipt for ₱[amount].
 
-Next step: let's do the 20-minute walkthrough at [day/time options]. We'll pick your first two fixes and I'll walk you through posting the reply drafts.
+Next step: if your package includes the 20-minute walkthrough, let's book it at [day/time options]. We'll pick your first two fixes and I'll walk you through posting the reply drafts.
 
 Thanks,
 [Your name]
@@ -116,7 +121,7 @@ Hi [Name], hope the first fixes are paying off. Two quick things:
 
 ## 4. Acknowledgment receipt
 
-Generate, print/save as PDF, and log receipts at **`/kit` → Acknowledgment receipt**. Everything is stored in your browser only, and you can download a CSV for bookkeeping.
+Generate, print/save as PDF, and log receipts at **`/kit` → Acknowledgment receipt**. The amount defaults to **₱2,999** (Teardown + walkthrough); change it to ₱1,999 for Report only or the launch promo. Everything is stored in your browser only, and you can download a CSV for bookkeeping.
 
 Fields captured:
 
@@ -140,9 +145,10 @@ CSV export columns: `Receipt No, Date, Client, Business, Amount (PHP), Method, R
 
 - One location and up to 100 Google reviews
 - A branded PDF report: reputation score, ranked complaint themes with real quotes, strengths
-- A prioritised fix-this-week action plan
+- A fix-this-week action plan
 - Up to 3 reply drafts for unanswered negative reviews
-- A 20-minute walkthrough call, delivered within 48 hours of payment
+- A 20-minute walkthrough call on the Teardown + walkthrough offer and launch promo (Report only has no call)
+- Delivered within 48 hours of payment
 
 **Not included**
 
@@ -178,10 +184,10 @@ In the app, this checklist is interactive on `/kit` and saves your progress in t
 
 ## 7. When to upgrade to in-app billing
 
-Once you have **3–5 paying clients**, or a client asks for GCash/card checkout or monthly monitoring:
+Billing stays manual for now. Once the app is deployed and you have **DTI + a PayMongo Business account** (and have reviewed pricing after your first 10 paying clients):
 
 1. Register with **DTI** (sole proprietor) and **BIR**.
 2. Open **PayMongo Business** with a live HTTPS website and activate GCash/cards (subject to approval).
-3. Host ReviewAudit (e.g. Vercel) with a database (e.g. Supabase), then we add the **PayMongo Checkout + webhook + gated PDF** flow (₱1,999 pay-to-unlock) and subscriptions.
+3. Host ReviewAudit (e.g. Vercel) with a database (e.g. Supabase), then add the **PayMongo Checkout + webhook + gated PDF** flow (₱1,999 unlock) and subscriptions.
 
 Until then, the manual flow above is all you need.

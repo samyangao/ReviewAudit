@@ -10,7 +10,7 @@ Turn a business's customer reviews into a polished, evidence-backed reputation r
 - **3 reply drafts** for the most damaging unanswered negative reviews
 - **Branded PDF report** ready to present on a call or leave with the owner
 - **Google Maps link auto-fetch** — paste a business's Google Maps link and pull its name, category, address and reviews automatically (no typing). Built-in free fetcher + Outscraper API for full coverage
-- **Sales kit at `/kit`** — suggested PH pricing, copy-paste GCash sales messages, a printable acknowledgment-receipt generator with CSV log, and a delivery checklist (no DTI/PayMongo needed)
+- **Sales kit at `/kit`** — locked PH launch pricing (Report only ₱1,999 · Teardown + walkthrough ₱2,999 · launch promo first 5 clients ₱1,999 · monthly ₱999/mo · agency ₱4,999/mo), copy-paste GCash sales messages, a printable acknowledgment-receipt generator with CSV log, and a delivery checklist (no DTI/PayMongo needed)
 
 It runs locally on **macOS and Windows** with no native dependencies, and works in two modes:
 
@@ -220,12 +220,12 @@ Also accepted: `★★★★★` star headers, `5 | 2026-08-02 | Jamie | Loved i
 
 Open **`/kit`** (Sales kit in the header) for everything needed to collect your first payments without a DTI or PayMongo account yet:
 
-- Suggested PHP pricing: **₱2,999 intro** (first 3 clients) / **₱3,999 standard** teardown, **₱1,999/mo** monthly check-in
-- Copy-paste scripts: cold DM, walk-in opener, scope reply, follow-up, GCash payment steps, delivery email, referral ask
-- **Acknowledgment receipt generator**: auto receipt numbers, printable receipt (print → save as PDF), saved locally in the browser, CSV export for bookkeeping. It is an acknowledgment receipt, **not an official BIR receipt**
+- Locked launch pricing: **Report only ₱1,999** · **Teardown + 20-minute walkthrough ₱2,999** · **launch promo first 5 clients ₱1,999** (walkthrough included) · **monthly check-in ₱999/mo** · **agency ₱4,999/mo** for up to 5 audits. Review after your first 10 paying clients.
+- Copy-paste scripts: cold DM, walk-in opener, what's included, follow-up, GCash payment steps, delivery email, referral ask
+- **Acknowledgment receipt generator**: auto receipt numbers, default amount ₱2,999 (edit for Report only or the launch promo), printable receipt (print → save as PDF), saved locally in the browser, CSV export for bookkeeping. It is an acknowledgment receipt, **not an official BIR receipt**
 - Scope reminders + interactive **delivery checklist** saved in the browser
 
-The same templates are in [`docs/sales-kit.md`](docs/sales-kit.md) if you want to copy them into Messenger/email manually. When you have 3–5 paying clients (or need GCash/card checkout), register DTI/BIR, open PayMongo Business with an HTTPS website, and add the in-app pay-to-unlock billing flow.
+The same templates are in [`docs/sales-kit.md`](docs/sales-kit.md) if you want to copy them into Messenger/email manually. Billing stays manual for now; once the app is deployed and you have DTI + a PayMongo Business account, add in-app billing (₱1,999 unlock + subscriptions).
 
 ---
 

@@ -21,46 +21,47 @@ type Package = {
   unit: string;
   featured?: boolean;
   points: string[];
+  note?: string;
 };
 
 const PACKAGES: Package[] = [
   {
-    badge: "First 3 clients",
-    name: "Intro teardown",
-    price: "₱2,999",
+    badge: "Report only",
+    name: "Reputation teardown",
+    price: "₱1,999",
     unit: "one-time",
     points: [
-      "One location",
-      "Up to 100 Google reviews",
+      "One location, up to 100 Google reviews",
       "Branded PDF report + fix-this-week plan",
-      "3 reply drafts + 20-minute walkthrough",
+      "Up to 3 reply drafts",
       "Delivered within 48 hours",
+      "No walkthrough call",
     ],
   },
   {
-    badge: "Core offer",
-    name: "Standard teardown",
-    price: "₱3,999",
+    badge: "Teardown + walkthrough",
+    name: "Full teardown",
+    price: "₱2,999",
     unit: "one-time",
     featured: true,
     points: [
-      "One location",
-      "Up to 100 Google reviews",
-      "Branded PDF report + fix-this-week plan",
-      "3 reply drafts + 20-minute walkthrough",
+      "Everything in Report only",
+      "20-minute walkthrough call",
+      "Walk through the top fixes and reply drafts",
       "Delivered within 48 hours",
     ],
+    note: "Launch offer: first 5 clients pay ₱1,999 — walkthrough included.",
   },
   {
-    badge: "After they trust you",
-    name: "Monthly check-in",
-    price: "₱1,999",
+    badge: "Monthly check-in",
+    name: "Ongoing monitoring",
+    price: "₱999",
     unit: "per month",
     points: [
       "Monthly re-run for one location",
       "What changed since last month",
       "Fresh reply drafts",
-      "Delivered manually while billing is offline",
+      "Cancel anytime",
     ],
   },
 ];
@@ -68,7 +69,7 @@ const PACKAGES: Package[] = [
 const STEPS = [
   {
     title: "Quote",
-    text: "Use the scripts below. Intro ₱2,999 for your first 3 clients, then ₱3,999 — one location, up to 100 reviews, PDF + walkthrough, 48-hour delivery.",
+    text: "Use the scripts below. Launch promo: first 5 clients pay ₱1,999 (walkthrough included). After that: ₱2,999 with walkthrough, or ₱1,999 report only.",
   },
   {
     title: "Collect",
@@ -80,7 +81,7 @@ const STEPS = [
   },
   {
     title: "Deliver",
-    text: "Run the audit on their reviews → Download PDF → send the delivery message → 20-minute walkthrough within 48 hours.",
+    text: "Run the audit on their reviews → Download PDF → send the delivery message → 20-minute walkthrough (when included) within 48 hours.",
   },
 ];
 
@@ -100,7 +101,7 @@ const SCRIPTS: Script[] = [
     when: "Send after reading their reviews. Lead with one real observation — never a generic blast.",
     body: `Hi [Business name] team — I was reading your Google reviews and noticed [one specific thing, e.g. "a few customers mention long waits"]. I put together a short reputation teardown for [Business name]: an overall score, the top issues customers mention (with real quotes), what customers love, and 5 fixes for this week.
 
-It's a [N]-page PDF plus a 20-minute walkthrough. My intro price for my first 3 clients is ₱2,999 (regular ₱3,999).
+It's a PDF report plus a 20-minute walkthrough. My launch price for my first 5 clients is ₱1,999 with the walkthrough included (regular ₱2,999).
 
 Want me to send a free one-page preview for [Business name]?`,
   },
@@ -111,18 +112,19 @@ Want me to send a free one-page preview for [Business name]?`,
     when: "30 seconds. Ask permission before showing anything; keep a one-page preview on your phone.",
     body: `Hi, I'm [Your name] — I help local businesses around [area] turn their Google reviews into more bookings. I'm not selling ads or software.
 
-I looked at [Business name]'s reviews and made a free one-page preview of what customers keep mentioning. Can I show you? If it's useful, the full teardown is a [N]-page PDF with the top fixes and ready-to-edit reply drafts — ₱2,999 for my first 3 clients (regular ₱3,999).`,
+I looked at [Business name]'s reviews and made a free one-page preview of what customers keep mentioning. Can I show you? If it's useful, the full teardown is a PDF report with the top fixes and ready-to-edit reply drafts — ₱1,999 for my first 5 clients with the walkthrough included (regular ₱2,999).`,
   },
   {
     id: "scope-reply",
     title: "“What's included?” reply",
     tag: "Scope",
     when: "Use when someone asks what's included or why it costs that much.",
-    body: `Happy to explain what's included. The teardown is ₱3,999 (₱2,999 for my first 3 clients) and covers one location and up to 100 Google reviews:
+    body: `Happy to explain what's included. There are two options:
 
-- A branded PDF report: reputation score, ranked complaint themes with real quotes, and what customers love
-- A fix-this-week action plan and up to 3 reply drafts for unanswered negative reviews
-- A 20-minute walkthrough call
+- Report only: ₱1,999 — branded PDF report, fix-this-week action plan and up to 3 reply drafts
+- Teardown + walkthrough: ₱2,999 — everything in Report only plus a 20-minute walkthrough call
+
+My launch promo for the first 5 clients is ₱1,999 with the walkthrough included. Each option covers one location and up to 100 Google reviews.
 
 Delivery is within 48 hours of payment. It doesn't include posting replies for you or removing reviews — those stay in your control. Want me to send a free one-page preview first?`,
   },
@@ -131,7 +133,7 @@ Delivery is within 48 hours of payment. It doesn't include posting replies for y
     title: "Follow-up after 3 days",
     tag: "No reply yet",
     when: "One polite nudge with a deadline (your intro slots). Then leave it alone.",
-    body: `Hi [Name], just following up on the reputation teardown for [Business name]. I noticed [specific observation] in your recent reviews and the fix looks straightforward. I have one intro slot left at ₱2,999 (regular ₱3,999) — want me to send the free preview so you can see what's inside before deciding?`,
+    body: `Hi [Name], just following up on the reputation teardown for [Business name]. I noticed [specific observation] in your recent reviews and the fix looks straightforward. I still have a launch slot at ₱1,999 with the walkthrough included (regular ₱2,999) — want me to send the free preview so you can see what's inside before deciding?`,
   },
   {
     id: "payment",
@@ -142,7 +144,7 @@ Delivery is within 48 hours of payment. It doesn't include posting replies for y
 
 1. Send ₱[amount] via GCash to [GCash number] or scan the QR I sent. Please put "[Business name]" in the note.
 2. Send me a screenshot of the receipt or the GCash reference number.
-3. I'll send your acknowledgment receipt and start right away. Your PDF + 20-minute walkthrough will be delivered within 48 hours.
+3. I'll send your acknowledgment receipt and start right away. Your PDF (and walkthrough, if included) will be delivered within 48 hours.
 
 Prefer Maya or bank transfer? Tell me and I'll send those details.`,
   },
@@ -153,7 +155,7 @@ Prefer Maya or bank transfer? Tell me and I'll send those details.`,
     when: "Attach the PDF and the acknowledgment receipt, then invite them to the 20-minute walkthrough.",
     body: `Hi [Name],
 
-Attached is your reputation teardown for [Business name] — a [N]-page PDF covering:
+Attached is your reputation teardown for [Business name] — a PDF report covering:
 
 - Your reputation score and what's driving it
 - The top issues customers mention, with quotes from real reviews
@@ -163,7 +165,7 @@ Attached is your reputation teardown for [Business name] — a [N]-page PDF cove
 
 I've also attached your acknowledgment receipt for ₱[amount].
 
-Next step: let's do the 20-minute walkthrough at [day/time options]. We'll pick your first two fixes and I'll walk you through posting the reply drafts.
+Next step: if your package includes the 20-minute walkthrough, let's book it at [day/time options]. We'll pick your first two fixes and I'll walk you through posting the reply drafts.
 
 Thanks,
 [Your name]
@@ -200,9 +202,10 @@ export default function SalesKit() {
           <aside className="kit-hero-card" aria-label="At a glance">
             <p className="eyebrow">At a glance</p>
             <ul>
-              <li>₱2,999 intro / ₱3,999 standard per teardown</li>
+              <li>₱1,999 report only / ₱2,999 with walkthrough</li>
+              <li>Launch promo: first 5 clients ₱1,999 (walkthrough included)</li>
               <li>Collect via GCash, Maya, bank transfer or PayPal</li>
-              <li>48-hour delivery + 20-minute walkthrough</li>
+              <li>48-hour delivery · 20-minute walkthrough</li>
               <li>Receipt log + CSV export in this browser</li>
               <li>No DTI, no PayMongo, no hosting required yet</li>
             </ul>
@@ -214,7 +217,10 @@ export default function SalesKit() {
           <div className="kit-section-head">
             <p className="eyebrow">01 · Offers</p>
             <h2 id="kit-pricing">What to sell</h2>
-            <p>Suggested Philippine pricing — adjust per client. One location, up to 100 reviews per teardown.</p>
+            <p>
+              Locked launch pricing — review after your first 10 paying clients. One location, up to 100 reviews per
+              teardown.
+            </p>
           </div>
           <div className="kit-pricing-grid">
             {PACKAGES.map((pkg) => (
@@ -231,9 +237,13 @@ export default function SalesKit() {
                     <li key={point}>{point}</li>
                   ))}
                 </ul>
+                {pkg.note ? <p className="price-note">{pkg.note}</p> : null}
               </article>
             ))}
           </div>
+          <p className="kit-agency-line">
+            <strong>Agency / multi-branch:</strong> ₱4,999/month for up to 5 audits per month.
+          </p>
         </section>
 
         {/* 02 — Money flow */}
@@ -321,7 +331,8 @@ export default function SalesKit() {
                 <li>Branded PDF: score, ranked complaint themes with real quotes, strengths</li>
                 <li>Fix-this-week action plan</li>
                 <li>Up to 3 reply drafts for unanswered negative reviews</li>
-                <li>20-minute walkthrough call, delivered within 48 hours of payment</li>
+                <li>20-minute walkthrough call on the walkthrough offer and launch promo</li>
+                <li>Delivered within 48 hours of payment</li>
               </ul>
 
               <h3>Say this is not included</h3>
@@ -353,9 +364,9 @@ export default function SalesKit() {
             <p className="eyebrow">When to upgrade</p>
             <h2>From manual GCash to in-app billing</h2>
             <p>
-              After 3–5 paying clients, or when a client wants card/GCash checkout or monthly monitoring: register
-              DTI/BIR, open PayMongo Business with an HTTPS site, and add in-app billing (₱1,999 unlock + subscriptions).
-              Until then, the manual flow above is all you need.
+              Billing stays manual until the app is deployed and you have DTI + a PayMongo Business account. Review
+              pricing after your first 10 paying clients, then add in-app billing (₱1,999 unlock + subscriptions). Until
+              then, the manual flow above is all you need.
             </p>
           </div>
           <Link href="/" className="btn btn-primary">

@@ -80,7 +80,7 @@ function makeInitialForm(): ReceiptForm {
     date,
     clientName: "",
     businessName: "",
-    amount: "3999",
+    amount: "2999",
     method: "GCash",
     reference: "",
     scope: DEFAULT_SCOPE,
