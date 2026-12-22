@@ -144,8 +144,8 @@ function SettingsDialog({ onClose, serverHasKey }: { onClose: () => void; server
         </div>
 
         <p className="modal-lede">
-          ReviewAudit works with any OpenAI-compatible API. Your key is stored only in this browser (localStorage) and is sent
-          only to this app&apos;s local server when you run an AI analysis.
+          Works with any OpenAI-compatible API. Your key stays in this browser and is sent only to this app&apos;s server
+          when you run AI analysis.
         </p>
 
         <div className="preset-grid">
@@ -224,8 +224,7 @@ function SettingsDialog({ onClose, serverHasKey }: { onClose: () => void; server
 
         {serverHasKey ? (
           <div className="alert alert-info">
-            A server environment key (<code>OPENAI_API_KEY</code>) is detected. It is used automatically whenever no browser
-            key is saved here.
+            Server key (<code>OPENAI_API_KEY</code>) detected — used automatically when no browser key is saved.
           </div>
         ) : (
           <div className="alert alert-info">

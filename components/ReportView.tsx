@@ -291,8 +291,8 @@ export default function ReportView({ report }: { report: Report }) {
 
         {report.engine === "demo" ? (
           <div className="demo-banner no-print">
-            <strong>Offline demo analysis.</strong> Counts and quotes are real, but themes and reply drafts come from
-            transparent keyword rules. Add an AI key in Settings and re-run for nuanced, grounded analysis.
+            <strong>Offline demo analysis.</strong> Counts and quotes are real; themes and replies use keyword rules. Add
+            an AI key in Settings and re-run for AI analysis.
           </div>
         ) : null}
 
@@ -302,7 +302,7 @@ export default function ReportView({ report }: { report: Report }) {
             num="01"
             kicker="The numbers"
             title="Reputation at a glance"
-            intro="Computed directly from the imported reviews — no AI involved in these figures."
+            intro="Computed directly from the imported reviews — no AI involved."
           />
           <div className="kpi-grid">
             {kpis.map((k) => (
@@ -422,12 +422,12 @@ export default function ReportView({ report }: { report: Report }) {
             num="02"
             kicker="The leaks"
             title="What is costing you customers"
-            intro="Ranked by how many reviews mention each issue. Every quote below comes from the imported reviews."
+            intro="Ranked by how often reviews mention each issue. Every quote is from the imported reviews."
           />
           {analysis.complaints.length === 0 ? (
             <EmptyState
               title="No consistent complaint pattern found"
-              body="That is rare. Check that the batch includes negative feedback, or read the 3★ reviews for early warning signs before they become public complaints."
+              body="Rare. Check that the batch includes negative feedback, or read the 3★ reviews for early warning signs."
             />
           ) : (
             <div className="theme-list">
@@ -492,7 +492,7 @@ export default function ReportView({ report }: { report: Report }) {
             num="03"
             kicker="The assets"
             title="What customers love"
-            intro="Protect these strengths — and put them to work in your marketing and review requests."
+            intro="Protect these strengths and put them to work in marketing and review requests."
           />
           {analysis.praise.length === 0 ? (
             <EmptyState
@@ -543,7 +543,7 @@ export default function ReportView({ report }: { report: Report }) {
             num="04"
             kicker="The plan"
             title="Fix this week"
-            intro="Prioritised and sized. Tap an item to tick it off during your meeting or walkthrough."
+            intro="Prioritised and sized. Tick items off as you go."
           />
           {analysis.actions.length === 0 ? (
             <EmptyState title="No actions in this batch" body="Generate a new report with more written reviews to get a tailored action plan." />
@@ -585,12 +585,12 @@ export default function ReportView({ report }: { report: Report }) {
             num="05"
             kicker="The playbook"
             title="Reply drafts"
-            intro="Edit before posting — add your contact details, keep it human, and never include private or medical details."
+            intro="Edit before posting — add contact details and never include private or medical details."
           />
           {analysis.replies.length === 0 ? (
             <EmptyState
               title="No reply drafts in this batch"
-              body="Reply drafts are written for negative reviews. If every negative review was already answered, or there were no written negatives, there is nothing to draft here."
+              body="Drafts are written for negative reviews. If every negative review was already answered, or none had text, there is nothing to draft."
             />
           ) : (
             <div className="reply-list">

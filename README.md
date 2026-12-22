@@ -53,7 +53,7 @@ npm run dev
 
 Then open **http://localhost:3000**.
 
-1. Click **Load sample audit** (built-in 38-review fictional dental clinic).
+1. Click **Load sample** (built-in 38-review fictional dental clinic).
 2. Click **Run demo analysis — no key needed** — works with zero configuration.
 3. You land on the report page. Click **Download PDF** for the branded PDF.
 

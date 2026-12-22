@@ -239,7 +239,7 @@ export default function AuditForm({
         setLinkError(data?.error || `Could not fetch reviews from that link (${res.status}).`);
         setLinkHint(
           data?.hint ||
-            "Try a different Google Maps link, use the Paste reviews / Upload CSV tabs, or add an Outscraper API key for complete fetching.",
+            "Try another link, paste the reviews, or add an Outscraper API key for full coverage.",
         );
         setFetching(false);
         return;
@@ -248,7 +248,7 @@ export default function AuditForm({
       const meta = data?.meta;
       if (!meta || reviews.length === 0) {
         setLinkError("No reviews were found for that link.");
-        setLinkHint("Paste the link to the specific business, or use Paste reviews / Upload CSV.");
+        setLinkHint("Use the link to the specific business, or paste the reviews.");
         setFetching(false);
         return;
       }
@@ -466,17 +466,15 @@ export default function AuditForm({
                 </button>
               </div>
               <p className="hint link-hint">
-                Paste the business&apos;s Google Maps share link — the name, category, location and reviews come in
-                automatically. No typing needed. Works with free public fetching;{" "}
-                <strong>for complete review coverage, add an Outscraper API key</strong> (free tier available) in{" "}
-                <code>.env.local</code>.
+                Paste a Google Maps share link — business details and reviews fill in automatically. Free fetching returns
+                only a few reviews; add an Outscraper API key in <code>.env.local</code> for full coverage.
               </p>
 
               <div className="helper-row link-helper">
-                <p className="hint">No link handy? Explore a finished report with the bundled 38-review sample.</p>
+                <p className="hint">No link handy? Try the 38-review sample.</p>
                 <div className="helper-actions">
                   <button type="button" className="btn btn-soft btn-sm" onClick={loadSample} disabled={busy}>
-                    Load sample audit
+                    Load sample
                   </button>
                 </div>
               </div>
@@ -486,7 +484,7 @@ export default function AuditForm({
                   <div className="spinner sm" aria-hidden="true" />
                   <div className="link-fetching-text">
                     <strong>{FETCH_MESSAGES[fetchMsgIndex]}</strong>
-                    <span>Usually 10–40 seconds · keep this tab open</span>
+                    <span>Usually 10–40 seconds</span>
                   </div>
                   <div className="loading-bar" aria-hidden="true">
                     <span />
@@ -525,7 +523,7 @@ export default function AuditForm({
                     {linkResult.business?.location ? (
                       <span className="chip">{linkResult.business.location}</span>
                     ) : null}
-                    <span className="chip">Filled into Step 01 ✓</span>
+                    <span className="chip">Details filled ✓</span>
                   </div>
                   {linkMeta.warnings.map((warning) => (
                     <p className="link-warning" key={warning}>
@@ -561,13 +559,12 @@ export default function AuditForm({
               />
               <div className="helper-row">
                 <p className="hint">
-                  Separate reviews with a blank line (or <code>---</code>). Start each with{" "}
-                  <code>rating/5 — date — name</code> and add <code>replied: yes/no</code> if you know. Pipe rows like{" "}
-                  <code>5 | 2026-08-02 | Jamie | Great visit</code> also work.
+                  Separate reviews with a blank line. Start each with <code>rating/5 — date — name</code>; add{" "}
+                  <code>replied: yes/no</code> if known. Pipe rows like <code>5 | date | name | text</code> also work.
                 </p>
                 <div className="helper-actions">
                   <button type="button" className="btn btn-soft btn-sm" onClick={loadSample} disabled={busy}>
-                    Load sample audit
+                    Load sample
                   </button>
                   {pasteText ? (
                     <button type="button" className="btn btn-text btn-sm" onClick={clearPaste} disabled={busy}>
@@ -609,14 +606,13 @@ export default function AuditForm({
                   {uploadName ? `Loaded: ${uploadName}` : "Drop a CSV here or click to browse"}
                 </span>
                 <span className="dropzone-sub">
-                  Google Maps Scraper export (<code>user_reviews</code>) or any CSV with rating, text, date, reviewer and
-                  replied columns
+                  Google Maps Scraper export or any CSV with rating, text, date, reviewer and replied columns
                 </span>
               </label>
               <div className="helper-row">
                 <p className="hint">
-                  Exporting from Google Maps? Use the open-source <strong>gosom/google-maps-scraper</strong> with{" "}
-                  <code>-extra-reviews</code> and upload its <code>results.csv</code> — we detect it automatically.
+                  Exporting from Google Maps? Use <strong>gosom/google-maps-scraper</strong> with{" "}
+                  <code>-extra-reviews</code> and upload <code>results.csv</code> — detected automatically.
                 </p>
                 <div className="helper-actions">
                   <button type="button" className="btn btn-text btn-sm" onClick={downloadTemplate}>
@@ -703,8 +699,8 @@ export default function AuditForm({
           {!parsed || parsed.reviews.length === 0 ? (
             <p className="submit-hint">
               {tab === "link"
-                ? "Paste a Google Maps link and click “Fetch reviews” to unlock the report buttons."
-                : "Add reviews to unlock the report buttons — paste them or upload a CSV."}
+                ? "Paste a Google Maps link and fetch reviews to continue."
+                : "Add reviews to continue — paste them or upload a CSV."}
             </p>
           ) : null}
           {aiReady ? (
@@ -724,7 +720,7 @@ export default function AuditForm({
               </div>
               <p className="submit-note">
                 Uses <strong>{llmConfig?.apiKey ? llmConfig.model : "your server AI key"}</strong> · usually 20–60 seconds ·
-                reviews are sent only to the provider you configured.
+                reviews go only to your configured provider.
               </p>
             </>
           ) : (
@@ -748,8 +744,8 @@ export default function AuditForm({
                 </button>
               </div>
               <p className="submit-note">
-                Demo mode uses a transparent keyword heuristic running on this machine. Add an AI key — or set{" "}
-                <code>OPENAI_API_KEY</code> — for nuanced, grounded AI analysis.
+                Demo mode runs a keyword heuristic on this machine. Add an AI key (or set <code>OPENAI_API_KEY</code>) for
+                full AI analysis.
               </p>
             </>
           )}
@@ -771,7 +767,7 @@ export default function AuditForm({
             </div>
             <p className="loading-sub">
               {parsed
-                ? `${parsed.reviews.length} review${parsed.reviews.length === 1 ? "" : "s"} · your report will open automatically`
+                ? `${parsed.reviews.length} review${parsed.reviews.length === 1 ? "" : "s"} · opening your report automatically`
                 : "Working…"}
             </p>
           </div>

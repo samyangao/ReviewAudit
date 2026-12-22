@@ -361,8 +361,7 @@ export default function ReceiptGenerator() {
         ) : null}
         {savedId ? (
           <div className="alert alert-ok" role="status">
-            Receipt saved in this browser. Print or save the PDF for the client — download the CSV to keep a permanent
-            log.
+            Receipt saved in this browser. Print or save a PDF for the client, and export the CSV for your records.
           </div>
         ) : null}
 
@@ -379,8 +378,8 @@ export default function ReceiptGenerator() {
         </div>
 
         <p className="hint">
-          Receipts are stored only in this browser (localStorage). Download the CSV for your bookkeeping. This is an
-          acknowledgment receipt — <strong>not an official BIR receipt or invoice</strong>.
+          Stored in this browser only — download the CSV for your records. Acknowledgment receipt,{" "}
+          <strong>not an official BIR receipt or invoice</strong>.
         </p>
 
         {receipts.length > 0 ? (

@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   formatDetection: { telephone: false, email: false, address: false },
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const serverHasKey = Boolean(process.env.OPENAI_API_KEY?.trim());
   const isDev = process.env.NODE_ENV !== "production";
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body>
         {isDev ? <script dangerouslySetInnerHTML={{ __html: DEV_SW_CLEANUP_SCRIPT }} /> : null}
         <SiteHeader serverHasKey={serverHasKey} />

@@ -8,17 +8,17 @@ const ITEMS = [
   {
     id: "paid",
     label: "Payment confirmed & acknowledgment receipt saved",
-    hint: "GCash / Maya / bank reference logged in the receipt generator above.",
+    hint: "Reference logged in the receipt above.",
   },
   {
     id: "collected",
     label: "Reviews collected for the real business",
-    hint: "Paste, CSV upload, or a Google Maps Scraper export — use their actual reviews, not the sample.",
+    hint: "Paste, CSV or link fetch — use their real reviews, not the sample.",
   },
   {
     id: "details",
     label: "Business details double-checked",
-    hint: "Name, category, location and Google Maps link — typos end up on the cover of the PDF.",
+    hint: "Name, category, location and Maps link — typos end up on the PDF cover.",
   },
   {
     id: "analysis",
@@ -38,7 +38,7 @@ const ITEMS = [
   {
     id: "delivered",
     label: "Delivery message sent with PDF + walkthrough invite",
-    hint: "Use the delivery email template above with the client's real name and page count.",
+    hint: "Use the delivery template above with their name and page count.",
   },
   {
     id: "asked",

@@ -18,12 +18,12 @@ function scoreTone(score: number): string {
 }
 
 const BENEFITS = [
-  ["Reputation score & executive summary", "A 0–100 score, letter grade and plain-English verdict you can read aloud."],
-  ["Complaint themes ranked by evidence", "What is leaking trust, how many reviews mention it and why it costs you money."],
-  ["Quotes from real reviews", "Every theme is backed by the actual words of customers — nothing invented."],
-  ["A fix-this-week action plan", "Prioritised, practical fixes sized as quick wins, medium lifts or projects."],
+  ["Reputation score & executive summary", "A 0–100 score, letter grade and plain-English verdict."],
+  ["Complaint themes ranked by evidence", "What's leaking trust, how often, and why it costs you money."],
+  ["Quotes from real reviews", "Every theme is backed by the customer's own words."],
+  ["A fix-this-week action plan", "Practical fixes sized as quick wins, medium lifts or projects."],
   ["3 ready-to-edit owner replies", "Empathetic drafts for the most damaging unanswered negative reviews."],
-  ["Branded PDF report", "Download a polished PDF to present on a call or leave with the owner."],
+  ["Branded PDF report", "A polished PDF to present on a call or leave with the owner."],
 ];
 
 export default async function HomePage() {
@@ -39,8 +39,8 @@ export default async function HomePage() {
             Turn 200 reviews into your next <em>5 fixes.</em>
           </h1>
           <p className="lede">
-            Paste reviews or drop a CSV. ReviewAudit shows what customers love, what is quietly costing you bookings, and
-            exactly what to fix this week — every theme backed by real review quotes.
+            Turn reviews into a clear teardown: what customers love, what&apos;s costing you bookings, and the fixes to
+            make this week — backed by real quotes.
           </p>
           <div className="hero-pills" aria-label="Report highlights">
             <span>Score &amp; exec summary</span>
@@ -83,7 +83,7 @@ export default async function HomePage() {
               </div>
             </li>
           </ul>
-          <p className="hp-foot">Built from the bundled 38-review sample — load it below to see the full report.</p>
+          <p className="hp-foot">Bundled 38-review sample — load it below to see the full report.</p>
         </aside>
       </section>
 
@@ -137,8 +137,8 @@ export default async function HomePage() {
           <section className="card side-card privacy-card">
             <p className="eyebrow">Private by default</p>
             <p>
-              Reports are saved locally to <code>data/reports/</code>. Reviews only leave this machine if you run AI mode —
-              and then only to the provider you configured in Settings.
+              Reports stay on this machine in <code>data/reports/</code>. Reviews leave only in AI mode, to the provider
+              set in Settings.
             </p>
           </section>
         </aside>
@@ -150,8 +150,7 @@ export default async function HomePage() {
           <div>
             <h3>Collect</h3>
             <p>
-              Paste reviews, upload a CSV (use <strong>gosom/google-maps-scraper</strong> with <code>-extra-reviews</code>{" "}
-              for Google Maps), or load the sample.
+              Paste reviews, upload a CSV (Google Maps Scraper exports work), or load the sample.
             </p>
           </div>
         </div>
@@ -160,8 +159,7 @@ export default async function HomePage() {
           <div>
             <h3>Teardown</h3>
             <p>
-              Ratings and percentages are computed directly from the reviews. AI finds themes, impact, fixes and replies —
-              grounded in real review IDs.
+              Stats are computed from the reviews. AI finds themes, fixes and replies — grounded in real review IDs.
             </p>
           </div>
         </div>
@@ -170,8 +168,7 @@ export default async function HomePage() {
           <div>
             <h3>Present</h3>
             <p>
-              Walk the owner through the score, the leaks, the fix plan and reply drafts — then hand over the branded PDF
-              report.
+              Walk the owner through the score, leaks, plan and replies — then hand over the branded PDF.
             </p>
           </div>
         </div>
