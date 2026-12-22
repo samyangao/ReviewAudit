@@ -316,17 +316,17 @@ reviewaudit/
 
 ### Tested / verified in this build
 
-- `npm run selftest` — **91 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes, forgiving LLM JSON parsing, prompt contents, Google Maps URL validation/security, Outscraper response mapping incl. dedupe/limit/partial warnings).
+- `npm run selftest` — **95 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes incl. restaurant food/atmosphere coverage, forgiving LLM JSON parsing, prompt contents, Google Maps URL validation/security, Outscraper response mapping incl. dedupe/limit/partial warnings).
 - `npm run build` — production build succeeds.
 - End-to-end on the production server — **37 checks passed**: home render, demo analysis + saved report, report page, PDF export (7-page PDF with valid `%PDF` header), validation errors, AI mode against a mock OpenAI-compatible endpoint (grounding drops invalid IDs and positive-review replies, `#30` → `r30` normalisation, server-computed shares), unreachable-provider error message, 404s.
 - Real-browser click-through of the full flow (load sample → demo analysis → report page) with no console errors.
 - PWA checks on the production server: `/manifest.webmanifest` (standalone, icons, shortcut), all icon PNGs (192/512/maskable/apple 180) served as `image/png`, `/sw.js` + `/offline.html` served, service worker **activated and controlling the page**, precache populated (offline page, manifest, icons), and the install banner shows/dismisses when a `beforeinstallprompt` event fires. Offline page caching and cached-page fallbacks are implemented; true airplane-mode behaviour depends on your browser/device.
 - **Google Maps link auto-fetch** verified in three ways:
-  - Built-in fetcher against a live Google Maps restaurant page (`Tablo Kitchen x Cafe Timog QC`): returned business name, category, address, 4.6 rating, 1,974 listed count and 3 public reviews in ~14s with `partial: true` and a clear coverage warning.
+  - Built-in fetcher against a live Google Maps restaurant page (`Tablo Kitchen x Cafe Timog QC`): returned business name, category, address, 4.6 rating, 1,974 listed count and 3 public reviews in ~12s with `partial: true` and a clear coverage warning.
   - Outscraper provider against a local mock endpoint (`OUTSCRAPER_API_BASE`): request signed with `X-API-KEY`, 6 of 90 reviews mapped with ratings/dates/owner replies, partial warning, UTF-8 text preserved.
-  - Real-browser flow: invalid link → inline error; valid link → staged fetching state → coverage card + Step 01 auto-filled → preview → report generated for the fetched business.
+  - Real-browser flow: invalid link → inline error; valid link → staged fetching state → coverage card + Step 01 auto-filled → preview → report generated for the fetched business; real-data report/PDF checked and heuristic praise corrected for restaurant reviews (food & atmosphere themes instead of "office").
 
-> Not verified with a live paid provider key in this environment (none was available); the AI provider path and the Outscraper provider path were verified against local mock servers, and the built-in Google Maps fetch against the live public page. For Outscraper, adjust the endpoint in `lib/reviews-fetch.ts` if their API changes.
+> Live Outscraper and AI-provider validation requires real keys in `.env.local` (`OUTSCRAPER_API_KEY`, `OPENAI_API_KEY`); in this environment the AI and Outscraper paths were verified against local mock servers, and the built-in Google Maps fetch against the live public page. For Outscraper, adjust the endpoint in `lib/reviews-fetch.ts` if their API changes.
 
 ---
 

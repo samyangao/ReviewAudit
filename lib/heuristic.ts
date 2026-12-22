@@ -36,16 +36,16 @@ const THEMES: ThemeDef[] = [
     praiseTitle: "Short waits & on-time visits",
     negRe: /\b(wait(?:ed|ing|s)?|late|delayed|ran behind|running behind|behind schedule|took (?:forever|so long)|sat there|slow)\b/i,
     posRe: /\b(short wait|right on time|on time|started right away|no wait|prompt|quickly seen|taken back right)\b/i,
-    complaintSummary: "Appointments are not starting when promised, and customers are noticing the pattern.",
-    praiseSummary: "Customers value being seen promptly and not losing time in the waiting room.",
+    complaintSummary: "Service is not starting when promised, and customers are noticing the pattern.",
+    praiseSummary: "Customers value being served promptly and not losing time waiting.",
     impact:
       "Long waits are one of the most common reasons happy customers delay rebooking — and they show up in public reviews as a warning to new customers.",
     fix:
-      "Text or call customers as soon as the schedule slips past 15 minutes, and build 10-minute buffers into the daily schedule so one complex case does not cascade.",
+      "Call or text customers as soon as you're running more than 15 minutes behind, and build small buffers into the schedule so one delay does not cascade.",
     action: "Add a delay text + schedule buffers",
     effort: "medium",
     timeframe: "this-week",
-    amplify: "Feature 'on-time appointments' in your Google Business Profile and ask regulars to mention it in reviews.",
+    amplify: "Feature 'on-time service' in your Google Business Profile and ask regulars to mention it in reviews.",
   },
   {
     key: "phone",
@@ -72,12 +72,12 @@ const THEMES: ThemeDef[] = [
     negRe: /\b(bill(?:ed|ing|s)?|invoice|charge(?:d|s)?|price(?:d|s|y)?|pricing|expensive|overpriced|cost(?:s|ly)?|fee(?:s)?|insurance|quote(?:d|s)?|estimate|hidden|upcharge|refund|payment|charged my card)\b/i,
     posRe: /\b(pricing was (?:transparent|clear|explained)|prices were clear|price was|pricing was|fair pricing|reasonable pricing|transparent|upfront|estimate|quoted)\b/i,
     complaintSummary:
-      "Customers feel surprised by what they owe — unexpected charges and unclear insurance coverage are the trigger.",
+      "Customers feel surprised by what they owe — unexpected charges and unclear pricing are the trigger.",
     praiseSummary: "Customers appreciate clear estimates and pricing that matches what they were told.",
     impact:
       "Billing surprises create the angriest reviews, trigger refund requests, and scare off new customers who compare you on price transparency.",
     fix:
-      "Give every customer a written estimate before treatment or checkout, and flag insurance gaps upfront. Call back anyone who disputed a charge within 24 hours.",
+      "Give every customer a clear written estimate before service or checkout, and flag extra charges upfront. Call back anyone who disputed a charge within 24 hours.",
     action: "Give written estimates before every bill",
     effort: "medium",
     timeframe: "this-week",
@@ -96,7 +96,7 @@ const THEMES: ThemeDef[] = [
       "How people are treated outweighs technical quality. One dismissive exchange can erase years of goodwill and send prospective customers to competitors.",
     fix:
       "Name the behaviour in your next team huddle, role-play the two most common flashpoints, and have a manager personally follow up on every negative review.",
-    action: "Run a front-desk de-escalation reset",
+    action: "Run a team de-escalation reset",
     effort: "medium",
     timeframe: "this-week",
     amplify: "Ask happy customers to name the team members who made them feel welcome — specific praise is far more persuasive than 'nice staff'.",
@@ -129,7 +129,7 @@ const THEMES: ThemeDef[] = [
     impact:
       "Friction at booking leaks revenue silently: customers who cannot reschedule easily simply stop showing up.",
     fix:
-      "Enable online booking and rescheduling, confirm every appointment with a text reminder, and explain the same-day cancellation policy clearly at booking.",
+      "Enable online booking and rescheduling, confirm every booking with a text reminder, and explain the cancellation policy clearly at booking.",
     action: "Make booking/rescheduling self-service + send reminders",
     effort: "medium",
     timeframe: "this-month",
@@ -137,18 +137,18 @@ const THEMES: ThemeDef[] = [
   },
   {
     key: "clean",
-    complaintTitle: "Cleanliness & atmosphere",
+    complaintTitle: "Cleanliness & condition",
     praiseTitle: "Clean, modern office",
-    negRe: /\b(dirty|filthy|unclean|smell(?:s|y)?|outdated|rundown|noisy|loud|cramped)\b/i,
-    posRe: /\b(clean(?:liness|ed)?|tidy|spotless|immaculate|modern|cozy|comfortable|welcoming office|nice office)\b/i,
+    negRe: /\b(dirty|filthy|unclean|smell(?:s|y)?|outdated|rundown)\b/i,
+    posRe: /\b(clean(?:liness|ed)?|tidy|spotless|immaculate|modern|comfortable|welcoming office|nice office)\b/i,
     complaintSummary: "The physical environment fell short for some customers.",
-    praiseSummary: "Customers notice and appreciate a spotless, modern and comfortable space.",
+    praiseSummary: "Customers notice and appreciate a spotless, comfortable and well-kept space.",
     impact: "A tired or unclean space makes customers question every other standard behind the scenes.",
     fix: "Run a 15-minute opening and closing checklist, fix the most visible worn item, and post fresh photos of the space.",
     action: "Refresh the space + post new photos",
     effort: "quick",
     timeframe: "this-week",
-    amplify: "Post fresh photos to Google Business Profile and invite happy customers to mention the office in reviews.",
+    amplify: "Post fresh photos to Google Business Profile and invite happy customers to mention the space in reviews.",
   },
   {
     key: "quality",
@@ -159,11 +159,41 @@ const THEMES: ThemeDef[] = [
     complaintSummary: "Some customers were unhappy with the result or durability of the work.",
     praiseSummary: "Customers report excellent results — thorough work that holds up and looks great.",
     impact: "Poor outcomes mean rework, refunds and reviews that question your expertise.",
-    fix: "Add a post-treatment quality check and personally reach out to anyone who needed rework to understand why.",
-    action: "Add a post-treatment quality check",
+    fix: "Add a post-service quality check and personally reach out to anyone who needed rework to understand why.",
+    action: "Add a post-service quality check",
     effort: "medium",
     timeframe: "this-week",
     amplify: "Ask satisfied customers to describe the result they are happy with — specifics build trust.",
+  },
+  {
+    key: "food",
+    complaintTitle: "Food quality & portions",
+    praiseTitle: "Great food & portions",
+    negRe: /\b(bland|tasteless|undercooked|overcooked|burnt|stale|soggy|dry|not fresh|small portions?|tiny portions?|food poisoning|raw (?:chicken|meat|fish))\b/i,
+    posRe: /\b(food|dishes?|flavou?r(?:ful)?|delicious|tasty|menu|portions?|serving size|well-cooked|nachos|pasta|porkchop|coffee|cake|meal|brunch|dinner|lunch|breakfast)\b/i,
+    complaintSummary: "Some customers were unhappy with the taste, freshness or portion size of their food.",
+    praiseSummary: "Customers consistently praise the food — flavour, portion size and consistency keep them coming back.",
+    impact: "Food is the core promise of a restaurant or café. A few disappointing plates can outweigh otherwise great service and keep new customers from trying the place.",
+    fix: "Review the most-mentioned dishes with the kitchen, tighten portion and seasoning standards, and personally follow up on any food complaint within 24 hours.",
+    action: "Run a kitchen quality + portion check",
+    effort: "medium",
+    timeframe: "this-week",
+    amplify: "Post fresh photos of your best-selling dishes and ask happy regulars to name their favourite dish in reviews.",
+  },
+  {
+    key: "atmosphere",
+    complaintTitle: "Atmosphere & comfort",
+    praiseTitle: "Cozy atmosphere",
+    negRe: /\b(noisy|loud|cramped|too hot|too cold|poor lighting|bad ambiance|bad ambience|uncomfortable seating|dated decor)\b/i,
+    posRe: /\b(ambiance|ambience|atmosphere|vibe|cozy|cosy|decor|interior|aesthetic)\b/i,
+    complaintSummary: "The noise, comfort or overall vibe of the place fell short for some customers.",
+    praiseSummary: "Customers love the ambiance — it is a big part of why they choose to stay, linger and come back.",
+    impact: "Atmosphere shapes how long guests stay and what they remember. A loud or uncomfortable room can turn a good meal into a one-time visit.",
+    fix: "Walk the floor at peak hours, note the noisiest or least comfortable spots, and fix the top two issues (seating, lighting, music or temperature).",
+    action: "Fix the top two comfort issues",
+    effort: "quick",
+    timeframe: "this-week",
+    amplify: "Share photos that show the room at its best and invite regulars to mention the vibe in their reviews.",
   },
 ];
 
@@ -181,7 +211,7 @@ const REPLY_BODIES: Record<string, string> = {
   phone:
     "thank you for flagging this. I'm sorry you had trouble reaching us and didn't get a timely follow-up — that's frustrating, and we can do better. We're tightening our callback process this week.",
   billing:
-    "I'm sorry the cost wasn't clear before your visit — unexpected charges are the last thing anyone wants. We're making estimates and coverage clearer upfront, and I'd like to walk through the charges with you personally.",
+    "I'm sorry the pricing wasn't clear before you booked — surprise charges are the last thing anyone wants. We're making our prices clearer upfront, and I'd like to walk through the charges with you personally.",
   rude:
     "thank you for telling us this. I'm sorry our team made you feel dismissed — that's not how we want anyone to feel here. I've shared your feedback with the team and we're reviewing what happened.",
   rushed:
@@ -192,6 +222,10 @@ const REPLY_BODIES: Record<string, string> = {
     "thank you for the feedback. I'm sorry our space didn't meet the standard you expect — we're addressing it right away.",
   quality:
     "I'm sorry the result wasn't what you hoped for. We stand behind our work and I'd like to understand what happened so we can make it right.",
+  food:
+    "thank you for the honest feedback about the food. I'm sorry it missed the mark — that's not the standard we want to serve. I'd like to understand what you ordered and make it right.",
+  atmosphere:
+    "thank you for the feedback. I'm sorry the atmosphere didn't feel comfortable — we're looking at the room and fixing it right away.",
   default:
     "thank you for the honest feedback. I'm sorry your experience fell short of what you expected — we'd like to understand what happened and make it right.",
 };
@@ -224,6 +258,14 @@ function sentimentOf(r: Review): Sentiment {
   if (neg && !pos) return "negative";
   if (pos && !neg) return "positive";
   return "neutral";
+}
+
+function cleanPraiseTitle(business: BusinessInfo): string {
+  const category = (business.category ?? "").toLowerCase();
+  if (/(restaurant|cafe|café|coffee|bakery|bar|bistro|eatery|food|hotel|resort|salon|spa|gym|shop|store|retail)/.test(category)) {
+    return "Clean, comfortable space";
+  }
+  return "Clean, modern office";
 }
 
 function severityFromShare(sharePct: number, count: number): Severity {
@@ -274,7 +316,7 @@ export function heuristicAnalysis(
     if (posHits.length > 0) {
       const sharePct = posPool.length ? Math.round((posHits.length / posPool.length) * 100) : 0;
       praise.push({
-        title: def.praiseTitle,
+        title: def.key === "clean" ? cleanPraiseTitle(business) : def.praiseTitle,
         summary: def.praiseSummary,
         mentions: posHits.length,
         sharePct,

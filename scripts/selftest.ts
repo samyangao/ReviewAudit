@@ -215,6 +215,33 @@ const billing = analysis.complaints.find((t) => t.title === "Billing & cost surp
 check("billing mentions all matching negative/neutral reviews", (billing?.mentions ?? 0) === 7, String(billing?.mentions));
 check("executive summary mentions rating", analysis.executiveSummary.includes("3.8★"), analysis.executiveSummary.slice(0, 120));
 check("headline non-empty", analysis.headline.length > 10);
+check(
+  "heuristic sample clean praise stays office-specific",
+  analysis.praise.some((t) => t.title === "Clean, modern office"),
+  analysis.praise.map((t) => t.title).join(", "),
+);
+const cafeReviews = [
+  { id: "c1", rating: 5, text: "Amazing food with huge sharing portions. The cozy vibe and attentive staff made our meal better." },
+  { id: "c2", rating: 2, text: "The pasta was bland and the small portion was disappointing. The room was noisy and cramped.", replied: false },
+];
+const cafeAnalysis = heuristicAnalysis({ name: "Cafe Test", category: "Restaurant" }, cafeReviews);
+check(
+  "heuristic restaurant praise includes food and atmosphere",
+  cafeAnalysis.praise.some((t) => t.title === "Great food & portions") &&
+    cafeAnalysis.praise.some((t) => t.title === "Cozy atmosphere") &&
+    !cafeAnalysis.praise.some((t) => t.title === "Clean, modern office"),
+  cafeAnalysis.praise.map((t) => t.title).join(", "),
+);
+check(
+  "heuristic restaurant complaint includes food quality",
+  cafeAnalysis.complaints.some((t) => t.title === "Food quality & portions"),
+  cafeAnalysis.complaints.map((t) => t.title).join(", "),
+);
+check(
+  "heuristic food complaint reply mentions food",
+  Boolean(cafeAnalysis.replies[0]?.reply.toLowerCase().includes("food")),
+  cafeAnalysis.replies[0]?.reply.slice(0, 100),
+);
 
 // ---------------------------------------------------------------------------
 // 8. LLM JSON parsing is forgiving about optional / missing fields
