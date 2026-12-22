@@ -29,20 +29,20 @@ export default function SiteHeader({ serverHasKey }: { serverHasKey: boolean }) 
     };
   }, []);
 
-  let statusLabel = "Settings";
+  let statusLabel = "AI settings";
   let shortLabel = "AI";
   let tone: "on" | "off" | "neutral" = "neutral";
   if (loaded) {
     if (config?.apiKey) {
-      statusLabel = `AI · ${config.model}`;
+      statusLabel = `AI key: ${config.model}`;
       shortLabel = "AI";
       tone = "on";
     } else if (serverHasKey) {
-      statusLabel = "AI · server";
+      statusLabel = "AI key: server";
       shortLabel = "AI";
       tone = "on";
     } else {
-      statusLabel = "Demo mode";
+      statusLabel = "Demo mode · add AI key";
       shortLabel = "Demo";
       tone = "off";
     }
@@ -54,44 +54,41 @@ export default function SiteHeader({ serverHasKey }: { serverHasKey: boolean }) 
         <div className="header-inner">
           <Link href="/" className="brand" aria-label="ReviewAudit home">
             <span className="brand-mark" aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                width="14"
-                height="14"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="10.8" cy="10.8" r="6.6" />
-                <path d="M20.4 20.4l-4.1-4.1" />
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="10.8" cy="10.8" r="6.8" />
+                <path d="M20.5 20.5l-4.2-4.2" />
+                <path d="M10.8 7.3l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="currentColor" stroke="none" />
               </svg>
             </span>
-            <span className="brand-name">ReviewAudit</span>
+            <span className="brand-name">
+              Review<span>Audit</span>
+            </span>
           </Link>
 
           <nav className="header-nav" aria-label="Main">
-            {pathname !== "/" ? (
-              <Link href="/" className="nav-link">
-                New audit
-              </Link>
+            {pathname === "/" ? (
+              <a href="#how-it-works" className="nav-link hide-sm">
+                How it works
+              </a>
             ) : null}
             <Link
               href="/kit"
-              className={`nav-link nav-kit ${pathname === "/kit" ? "active" : ""} ${
-                pathname !== "/" ? "hide-sm" : ""
-              }`}
+              className={`nav-link ${pathname === "/kit" ? "active" : ""}`}
               aria-current={pathname === "/kit" ? "page" : undefined}
             >
               Sales kit
             </Link>
+            {pathname !== "/" ? (
+              <Link href="/" className="nav-link hide-sm">
+                + New audit
+              </Link>
+            ) : null}
             <button
               type="button"
               className={`key-pill ${tone}`}
               onClick={() => setOpen(true)}
-              title={`AI settings — ${statusLabel}`}
-              aria-label={`AI settings — ${statusLabel}`}
+              title={`AI provider settings — ${statusLabel}`}
+              aria-label={`AI provider settings — ${statusLabel}`}
             >
               <span className="key-dot" aria-hidden="true" />
               <span className="key-label key-label-full">{statusLabel}</span>

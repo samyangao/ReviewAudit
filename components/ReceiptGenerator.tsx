@@ -72,7 +72,7 @@ function readSavedReceipts(): SavedReceipt[] {
   }
 }
 
-function makeInitialForm(defaultAmount: number): ReceiptForm {
+function makeInitialForm(): ReceiptForm {
   const date = todayLocal();
   const seq = readCounter() + 1;
   return {
@@ -80,7 +80,7 @@ function makeInitialForm(defaultAmount: number): ReceiptForm {
     date,
     clientName: "",
     businessName: "",
-    amount: String(Math.round(Number.isFinite(defaultAmount) ? defaultAmount : 2999)),
+    amount: "3999",
     method: "GCash",
     reference: "",
     scope: DEFAULT_SCOPE,
@@ -95,12 +95,11 @@ function csvCell(value: string | number): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export default function ReceiptGenerator({ defaultAmount = 2999 }: { defaultAmount?: number }) {
+export default function ReceiptGenerator() {
   // This component is loaded client-side only (dynamic ssr:false), so reading
   // localStorage in lazy initialisers is safe and avoids hydration mismatches.
-  const [form, setForm] = useState<ReceiptForm>(() => makeInitialForm(defaultAmount));
+  const [form, setForm] = useState<ReceiptForm>(makeInitialForm);
   const [receipts, setReceipts] = useState<SavedReceipt[]>(readSavedReceipts);
-  const [mode, setMode] = useState<"log" | "form">(() => (readSavedReceipts().length === 0 ? "form" : "log"));
   const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -166,41 +165,11 @@ export default function ReceiptGenerator({ defaultAmount = 2999 }: { defaultAmou
       date,
       clientName: "",
       businessName: "",
-      amount: String(Math.round(Number.isFinite(defaultAmount) ? defaultAmount : 2999)),
       reference: "",
       walkthrough: "",
     }));
     setSavedId(null);
     setError("");
-  };
-
-  const openLog = () => {
-    setMode("log");
-    setError("");
-  };
-
-  const openNew = () => {
-    startNew();
-    setMode("form");
-  };
-
-  const openSaved = (record: SavedReceipt) => {
-    setForm({
-      receiptNo: record.receiptNo,
-      date: record.date,
-      clientName: record.clientName,
-      businessName: record.businessName,
-      amount: record.amount,
-      method: record.method,
-      reference: record.reference,
-      scope: record.scope,
-      walkthrough: record.walkthrough,
-      receivedBy: record.receivedBy,
-      notes: record.notes,
-    });
-    setSavedId(record.id);
-    setError("");
-    setMode("form");
   };
 
   const removeReceipt = (id: string) => {
@@ -256,103 +225,13 @@ export default function ReceiptGenerator({ defaultAmount = 2999 }: { defaultAmou
     URL.revokeObjectURL(url);
   };
 
-  const total = receipts.reduce((sum, r) => {
-    const n = Number(r.amount);
-    return sum + (Number.isFinite(n) ? n : 0);
-  }, 0);
-
-  if (mode === "log") {
-    return (
-      <div className="receipt-log no-print">
-        {receipts.length === 0 ? (
-          <div className="empty-state receipt-empty">
-            <strong>No receipts yet</strong>
-            <p>Log a GCash payment once it lands, then print or save the acknowledgment receipt as a PDF.</p>
-          </div>
-        ) : (
-          <div className="rlog-wrap">
-            <table className="rlog-table">
-              <thead>
-                <tr>
-                  <th>Receipt</th>
-                  <th>Client</th>
-                  <th>Method</th>
-                  <th className="amt">Amount</th>
-                  <th className="act" aria-label="Actions" />
-                </tr>
-              </thead>
-              <tbody>
-                {receipts.map((r) => (
-                  <tr key={r.id}>
-                    <td className="mono">
-                      {r.receiptNo}
-                      <span className="sub">{r.date}</span>
-                    </td>
-                    <td>
-                      {r.businessName || "—"}
-                      <span className="sub">{r.clientName || "—"}</span>
-                    </td>
-                    <td>
-                      {r.method}
-                      {r.reference ? <span className="sub">Ref {r.reference}</span> : null}
-                    </td>
-                    <td className="amt">{formatPeso(r.amount)}</td>
-                    <td className="act">
-                      <button type="button" className="text-link" onClick={() => openSaved(r)}>
-                        Print
-                      </button>
-                      <button
-                        type="button"
-                        className="text-link danger"
-                        onClick={() => removeReceipt(r.id)}
-                        aria-label={`Delete receipt ${r.receiptNo}`}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="receipt-log-foot">
-          <span>
-            {receipts.length === 0 ? (
-              "No receipts yet"
-            ) : (
-              <>
-                {receipts.length} receipt{receipts.length === 1 ? "" : "s"} · <b>{formatPeso(total)}</b>
-              </>
-            )}
-          </span>
-          <span className="grow" />
-          {receipts.length > 0 ? (
-            <button type="button" className="text-link" onClick={downloadCsv}>
-              Export CSV
-            </button>
-          ) : null}
-          <button type="button" className="btn btn-primary btn-sm" onClick={openNew}>
-            New receipt
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const previewReceiptNo = form.receiptNo.trim() || "RA-…";
   const previewAmount = formatPeso(form.amount);
 
   return (
-    <div className="receipt-form-grid">
+    <div className="receipt-generator">
+      {/* Form + bookkeeping log (screen only) */}
       <div className="receipt-form no-print">
-        <div className="receipt-form-head">
-          <h2>{savedId ? "Saved receipt" : "New receipt"}</h2>
-          <button type="button" className="text-link" onClick={openLog}>
-            ← Receipt log
-          </button>
-        </div>
-
         <div className="field-grid">
           <label className="field">
             <span>Receipt no.</span>
@@ -482,7 +361,7 @@ export default function ReceiptGenerator({ defaultAmount = 2999 }: { defaultAmou
         ) : null}
         {savedId ? (
           <div className="alert alert-ok" role="status">
-            Receipt saved in this browser. Print or save the PDF for the client, and export the CSV to keep a permanent
+            Receipt saved in this browser. Print or save the PDF for the client — download the CSV to keep a permanent
             log.
           </div>
         ) : null}
@@ -494,15 +373,51 @@ export default function ReceiptGenerator({ defaultAmount = 2999 }: { defaultAmou
           <button type="button" className="btn btn-ghost" onClick={() => window.print()}>
             Print / Save as PDF
           </button>
-          <button type="button" className="text-link" onClick={startNew}>
-            New receipt
+          <button type="button" className="btn btn-text" onClick={startNew}>
+            + New receipt
           </button>
         </div>
 
-        <p className="receipt-note">
-          Stored only in this browser — export the CSV for your records. This is an acknowledgment receipt, not an
-          official BIR receipt or invoice.
+        <p className="hint">
+          Receipts are stored only in this browser (localStorage). Download the CSV for your bookkeeping. This is an
+          acknowledgment receipt — <strong>not an official BIR receipt or invoice</strong>.
         </p>
+
+        {receipts.length > 0 ? (
+          <div className="saved-receipts">
+            <div className="saved-head">
+              <h3>
+                Saved receipts <span className="count-badge">{receipts.length}</span>
+              </h3>
+              <button type="button" className="btn btn-soft btn-sm" onClick={downloadCsv}>
+                Download CSV
+              </button>
+            </div>
+            <ul className="saved-list">
+              {receipts.map((r) => (
+                <li key={r.id}>
+                  <div className="saved-main">
+                    <strong>
+                      {r.receiptNo} · {formatPeso(r.amount)}
+                    </strong>
+                    <span>
+                      {r.businessName || "—"} · {r.method}
+                      {r.reference ? ` · Ref ${r.reference}` : ""} · {r.date}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="saved-delete"
+                    onClick={() => removeReceipt(r.id)}
+                    aria-label={`Delete receipt ${r.receiptNo}`}
+                  >
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
 
       {/* Printable acknowledgment receipt */}

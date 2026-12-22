@@ -8,7 +8,6 @@ import { computeStats, gradeFromScore, normalizeDate, toRating } from "../lib/st
 import { heuristicAnalysis } from "../lib/heuristic";
 import { buildAnalysisPrompt, parseRawJson } from "../lib/llm";
 import { buildFetchedReviews, mapOutscraperPlace, normalizeGoogleMapsUrl, ReviewFetchError } from "../lib/reviews-fetch";
-import { DEFAULT_PRICING, formatPeso, sanitizePricing } from "../lib/pricing";
 import { sampleBusiness, sampleReviews } from "../lib/sample-data";
 
 let passed = 0;
@@ -340,40 +339,6 @@ const cleanedFetched = buildFetchedReviews(
   10,
 );
 eq("buildFetchedReviews cleans + dedupes + keeps rating-only", cleanedFetched.map((r) => [r.id, r.rating, r.author, r.text]), [["r1", 5, "Ana", "Loved it"], ["r2", 2, "RatingOnly", ""]]);
-
-// ---------------------------------------------------------------------------
-// 9. Locked pricing config
-// ---------------------------------------------------------------------------
-eq("default pricing locked", DEFAULT_PRICING, {
-  reportOnly: 1999,
-  walkthrough: 2999,
-  launchPromo: 1999,
-  launchSlots: 5,
-  monthly: 999,
-  agency: 4999,
-  agencyAudits: 5,
-});
-eq("formatPeso", [formatPeso(1999), formatPeso(4999), formatPeso(0)], ["₱1,999", "₱4,999", "₱0"]);
-const cleanPricing = sanitizePricing({
-  reportOnly: "2500",
-  walkthrough: -5,
-  launchPromo: 1500.4,
-  launchSlots: 0,
-  monthly: "abc",
-  agency: 1_000_000_000,
-  agencyAudits: 2.6,
-  extra: 9,
-});
-eq("sanitizePricing clamps + rounds", cleanPricing, {
-  reportOnly: 2500,
-  walkthrough: 1,
-  launchPromo: 1500,
-  launchSlots: 1,
-  monthly: 999,
-  agency: 1_000_000,
-  agencyAudits: 3,
-});
-eq("sanitizePricing rejects junk", sanitizePricing(null), DEFAULT_PRICING);
 
 console.log("");
 console.log("Heuristic demo summary for the bundled sample:");

@@ -3,18 +3,53 @@
 import { useState } from "react";
 
 const STORAGE_KEY = "reviewaudit.kit.checklist.v1";
-const CLIENT_KEY = "reviewaudit.kit.checklist.client.v1";
 
 const ITEMS = [
-  { id: "paid", label: "Payment confirmed & acknowledgment receipt saved" },
-  { id: "collected", label: "Reviews collected for the real business" },
-  { id: "details", label: "Business details double-checked" },
-  { id: "analysis", label: "Analysis run & sanity-checked" },
-  { id: "replies", label: "Reply drafts edited with real contact details" },
-  { id: "pdf", label: "PDF downloaded & opened once" },
-  { id: "delivered", label: "Delivery message sent with PDF + walkthrough invite" },
-  { id: "asked", label: "Testimonial & referral asked" },
-  { id: "followup", label: "7-day follow-up scheduled" },
+  {
+    id: "paid",
+    label: "Payment confirmed & acknowledgment receipt saved",
+    hint: "GCash / Maya / bank reference logged in the receipt generator above.",
+  },
+  {
+    id: "collected",
+    label: "Reviews collected for the real business",
+    hint: "Paste, CSV upload, or a Google Maps Scraper export — use their actual reviews, not the sample.",
+  },
+  {
+    id: "details",
+    label: "Business details double-checked",
+    hint: "Name, category, location and Google Maps link — typos end up on the cover of the PDF.",
+  },
+  {
+    id: "analysis",
+    label: "Analysis run & sanity-checked",
+    hint: "Quotes are real, counts match, and the watch-outs make sense for this business.",
+  },
+  {
+    id: "replies",
+    label: "Reply drafts edited with real contact details",
+    hint: "Replace [your phone or email] before the client posts any reply.",
+  },
+  {
+    id: "pdf",
+    label: "PDF downloaded & opened once",
+    hint: "Check every page renders and the score/grade look right before sending it.",
+  },
+  {
+    id: "delivered",
+    label: "Delivery message sent with PDF + walkthrough invite",
+    hint: "Use the delivery email template above with the client's real name and page count.",
+  },
+  {
+    id: "asked",
+    label: "Testimonial & referral asked",
+    hint: "One sentence of feedback and one referral from a happy client is enough.",
+  },
+  {
+    id: "followup",
+    label: "7-day follow-up scheduled",
+    hint: "Ask which fix they shipped and offer the monthly check-in.",
+  },
 ];
 
 type Checks = Record<string, boolean>;
@@ -44,26 +79,10 @@ function saveChecks(checks: Checks): void {
   }
 }
 
-function loadClient(): string {
-  try {
-    return window.localStorage.getItem(CLIENT_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-function saveClient(client: string): void {
-  try {
-    window.localStorage.setItem(CLIENT_KEY, client);
-  } catch {
-    // ignore
-  }
-}
-
 export default function KitChecklist() {
   const [checks, setChecks] = useState<Checks>(loadChecks);
-  const [client, setClient] = useState<string>(loadClient);
   const doneCount = ITEMS.filter((item) => checks[item.id]).length;
+  const pct = Math.round((doneCount / ITEMS.length) * 100);
 
   const toggle = (id: string) => {
     setChecks((prev) => {
@@ -73,59 +92,52 @@ export default function KitChecklist() {
     });
   };
 
-  const updateClient = (value: string) => {
-    setClient(value);
-    saveClient(value);
-  };
-
   const reset = () => {
     setChecks({});
     saveChecks({});
-    setClient("");
-    saveClient("");
   };
 
   return (
-    <div className="checklist">
+    <div className="kit-checklist">
       <div className="checklist-head">
-        <h2>Delivery checklist</h2>
-        <span aria-label={`${doneCount} of ${ITEMS.length} steps done`}>
-          {doneCount} of {ITEMS.length} done
+        <div>
+          <p className="eyebrow">Delivery checklist</p>
+          <h3 className="kit-subtitle">Tick these before you hit send</h3>
+        </div>
+        <span className="checklist-progress" aria-label={`${doneCount} of ${ITEMS.length} steps done`}>
+          {doneCount} / {ITEMS.length}
         </span>
       </div>
 
-      <label className="client-line">
-        <span>Client</span>
-        <input
-          type="text"
-          value={client}
-          onChange={(e) => updateClient(e.target.value)}
-          placeholder="Client or business name"
-          maxLength={100}
-          autoComplete="off"
-        />
-      </label>
+      <div
+        className="progress-track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={ITEMS.length}
+        aria-valuenow={doneCount}
+        aria-label="Delivery checklist progress"
+      >
+        <span style={{ width: `${pct}%` }} />
+      </div>
 
-      <ul className="checks">
+      <ul className="kit-checks">
         {ITEMS.map((item) => {
           const inputId = `kit-check-${item.id}`;
           const checked = Boolean(checks[item.id]);
           return (
-            <li key={item.id} className={`check-item ${checked ? "is-done" : ""}`}>
+            <li key={item.id} className={checked ? "is-done" : ""}>
               <input id={inputId} type="checkbox" checked={checked} onChange={() => toggle(item.id)} />
-              <label htmlFor={inputId}>{item.label}</label>
+              <label htmlFor={inputId}>
+                <strong>{item.label}</strong>
+                <span>{item.hint}</span>
+              </label>
             </li>
           );
         })}
       </ul>
 
-      <button
-        type="button"
-        className="text-link foot-link"
-        onClick={reset}
-        disabled={doneCount === 0 && !client.trim()}
-      >
-        Start fresh for next client
+      <button type="button" className="btn btn-text btn-sm" onClick={reset} disabled={doneCount === 0}>
+        Reset checklist
       </button>
     </div>
   );
