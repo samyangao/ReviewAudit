@@ -283,7 +283,7 @@ reviewaudit/
 │  ├─ llm.ts                    Prompt, OpenAI-compatible call, Zod + grounding
 │  ├─ llm-config.ts             Browser localStorage config + presets
 │  ├─ access.ts                 Access-code verification + signed session tokens
-│  ├─ rate-limit.ts             Per-IP limits (Upstash REST or in-memory fallback)
+│  ├─ rate-limit.ts             Per-IP limits (Upstash REST → Supabase RPC → in-memory fallback)
 │  ├─ sample-data.ts            38-review fictional sample
 │  ├─ pdf.tsx                   Branded react-pdf report
 │  └─ store.ts                  Report storage: Supabase Postgres when configured, local JSON fallback
@@ -294,7 +294,7 @@ reviewaudit/
 │  ├─ sw.js                     Service worker: offline shell + caches
 │  ├─ offline.html              Offline fallback page
 │  └─ icons/                    icon-192, icon-512, maskable-512, apple-touch-icon
-├─ supabase/schema.sql          Reports table + RLS setup (run in Supabase SQL editor)
+├─ supabase/schema.sql          Reports + shared rate-limit table/RPC + RLS (run in Supabase SQL editor)
 ├─ docs/sales-kit.md            Portable copy of pricing, scripts, receipt + checklist
 ├─ docs/deployment.md           Step-by-step Vercel + Supabase Singapore + Outscraper guide
 ├─ data/reports/                Generated at runtime for local mode (gitignored)
@@ -326,7 +326,7 @@ reviewaudit/
 
 ### Tested / verified in this build
 
-- `npm run selftest` — **115 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes incl. restaurant food/atmosphere coverage, forgiving LLM JSON parsing, prompt contents, Google Maps URL validation/security, Outscraper response mapping incl. dedupe/limit/partial warnings, access-token signing/expiry, safe redirect paths, rate-limit rules/IP extraction, Supabase row mapping, partial-config guard, serverless runtime detection).
+- `npm run selftest` — **118 checks passed** (paste round-trips, star/pipe/JSON formats, generic CSV, Google Maps Scraper CSV with `user_reviews` + `user_reviews_extended`, stats, heuristic themes incl. restaurant food/atmosphere coverage, forgiving LLM JSON parsing, prompt contents, Google Maps URL validation/security, Outscraper response mapping incl. dedupe/limit/partial warnings, access-token signing/expiry, safe redirect paths, rate-limit rules/IP extraction, Supabase row mapping, partial-config guard, serverless runtime + link-fetch availability detection).
 - `npm run build` — production build succeeds.
 - End-to-end on the production server — **37 checks passed**: home render, demo analysis + saved report, report page, PDF export (7-page PDF with valid `%PDF` header), validation errors, AI mode against a mock OpenAI-compatible endpoint (grounding drops invalid IDs and positive-review replies, `#30` → `r30` normalisation, server-computed shares), unreachable-provider error message, 404s.
 - Real-browser click-through of the full flow (load sample → demo analysis → report page) with no console errors.
@@ -346,10 +346,10 @@ reviewaudit/
 
 The app is ready to host as a private preview. Full step-by-step instructions are in [`docs/deployment.md`](docs/deployment.md). Summary:
 
-1. **Supabase (Singapore)** — create a project, run `supabase/schema.sql` in the SQL editor, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server-side only). Reports move from `data/reports/*.json` to the `reports` Postgres table automatically when those vars are present.
+1. **Supabase (Singapore)** — create a project, run `supabase/schema.sql` in the SQL editor, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server-side only). Reports move from `data/reports/*.json` to the `reports` Postgres table automatically when those vars are present; the same SQL file also creates the shared `rate_limits` table + `check_rate_limit()` RPC used for rate limiting without Upstash.
 2. **Outscraper** — set `OUTSCRAPER_API_KEY`; link fetching uses Outscraper automatically and the built-in Playwright fetcher is disabled on serverless hosts. Without the key, the home link tab shows an inline notice pointing to Paste reviews / Upload CSV / sample (and direct API calls return a clear `503` hint).
 3. **Access gate** — set `APP_ACCESS_PASSWORD` (and optionally `APP_SESSION_SECRET`); unauthenticated pages redirect to `/access`, APIs return `401`, and a signed `httpOnly` cookie lasts 30 days. Leave it empty for local dev.
-4. **Rate limits** — `/api/analyze`, `/api/reviews/fetch` and `/api/access` are limited per IP (`429` + `Retry-After`). Add `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` so limits are shared across Vercel instances; otherwise an in-memory per-instance fallback is used.
+4. **Rate limits** — `/api/analyze`, `/api/reviews/fetch` and `/api/access` are limited per IP (`429` + `Retry-After`). They are shared across Vercel instances via **Upstash Redis** if `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` are set, otherwise via the **Supabase** `check_rate_limit()` RPC, with an in-memory per-instance fallback only if both are unavailable.
 5. **Vercel** — import the repo, add env vars, deploy. `vercel.json` pins Functions to Singapore (`sin1`) to match Supabase.
 6. **Post-deploy** — test the gate, save/reload a report, PDF download, Outscraper link fetch, rate-limit `429`, PWA install/offline, and mobile layout.
 
@@ -376,7 +376,7 @@ The app is ready to host as a private preview. Full step-by-step instructions ar
 | Windows folder permissions / OneDrive sync | If saving to `data/reports` fails, set `REVIEWAUDIT_DATA_DIR` to a writable path such as `C:\Users\<you>\reviewaudit-data`. |
 | PDF missing some characters | Built-in PDF fonts sanitise stars/arrows/emoji; custom brand fonts would require registering a `.ttf` in `lib/pdf.tsx`. |
 | Redirected to `/access` or API returns `401 Access code required` | The access gate is on (`APP_ACCESS_PASSWORD` is set). Enter the access code, or clear the `ra_access` cookie to re-lock. Locally, leave `APP_ACCESS_PASSWORD` empty to disable the gate. |
-| `429 Too many requests` | Per-IP rate limit hit (`/api/analyze`, `/api/reviews/fetch`, `/api/access`). Wait for `Retry-After`, or adjust `RATE_LIMIT_*` env vars. Use Upstash on Vercel for shared limits. |
+| `429 Too many requests` | Per-IP rate limit hit (`/api/analyze`, `/api/reviews/fetch`, `/api/access`). Wait for `Retry-After`, or adjust `RATE_LIMIT_*` env vars. Limits are shared via Upstash if configured, otherwise via Supabase; if both are unavailable it falls back to per-instance memory. |
 | `Report storage is not configured` on Vercel | Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the Vercel project and redeploy. Vercel refuses to write reports to its ephemeral filesystem. |
 | `Built-in browser fetching isn't available on serverless hosting` | Add `OUTSCRAPER_API_KEY` in Vercel for Google Maps link fetching, or use Paste reviews / Upload CSV. The built-in Playwright fetcher only works locally. |
 

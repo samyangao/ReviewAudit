@@ -101,7 +101,7 @@ On Vercel, create a free **Upstash Redis** database (choose Singapore / `ap-sout
 - `UPSTASH_REDIS_REST_URL`
 - `UPSTASH_REDIS_REST_TOKEN`
 
-Without Upstash, the app falls back to an in-memory fixed-window limiter per serverless instance. That still stops bursts on one instance but is **not shared** across instances and resets on cold starts — use Upstash for production protection.
+Without Upstash, the app falls back to a shared **Supabase** rate limiter (`public.check_rate_limit()` in `supabase/schema.sql`, using the already-configured service role key) — atomic and consistent across Vercel instances. If Supabase is unavailable too, it falls back to an in-memory fixed-window limiter per serverless instance (not shared; resets on cold starts).
 
 ---
 

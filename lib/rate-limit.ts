@@ -93,20 +93,56 @@ function memoryLimit(key: string, rule: Rule, now: number): RateLimitResult {
   };
 }
 
+function supabaseConfig(): { url: string; key: string } | null {
+  const url = (process.env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "");
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
+  return url && key ? { url, key } : null;
+}
+
+async function supabaseLimit(
+  cfg: { url: string; key: string },
+  key: string,
+  rule: Rule,
+): Promise<RateLimitResult> {
+  const res = await fetch(`${cfg.url}/rest/v1/rpc/check_rate_limit`, {
+    method: "POST",
+    headers: {
+      apikey: cfg.key,
+      Authorization: `Bearer ${cfg.key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_key: key, p_limit: rule.limit, p_window_sec: rule.windowSec }),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Supabase rate limit ${res.status}`);
+  const data = (await res.json().catch(() => null)) as unknown;
+  const row = (Array.isArray(data) ? data[0] : data) as
+    | { allowed?: unknown; remaining?: unknown; retry_after?: unknown }
+    | null;
+  if (!row || typeof row.allowed !== "boolean") throw new Error("Invalid Supabase rate limit response");
+  return {
+    allowed: row.allowed,
+    limit: rule.limit,
+    remaining: Math.max(0, Number(row.remaining) || 0),
+    retryAfter: Math.max(0, Number(row.retry_after) || 0),
+  };
+}
+
 /**
  * Fixed-window rate limit per IP + route. Uses Upstash Redis REST when configured
- * (shared across serverless instances); otherwise an in-memory fallback per instance.
+ * (shared across serverless instances), then a Supabase RPC fallback (also shared),
+ * then a per-instance in-memory fallback for local development.
  */
 export async function checkRateLimit(name: RateLimitName, ip: string): Promise<RateLimitResult> {
   const rule = getRateLimitRule(name);
   const ipHash = createHash("sha256").update(ip).digest("hex").slice(0, 24);
   const key = `ra:rl:${name}:${ipHash}`;
-  const cfg = upstashConfig();
-  if (cfg) {
+  const upstash = upstashConfig();
+  if (upstash) {
     try {
-      const count = Number(await upstashCommand(cfg, ["INCR", key]));
+      const count = Number(await upstashCommand(upstash, ["INCR", key]));
       if (!Number.isFinite(count)) throw new Error("Invalid INCR result");
-      if (count === 1) await upstashCommand(cfg, ["EXPIRE", key, rule.windowSec]);
+      if (count === 1) await upstashCommand(upstash, ["EXPIRE", key, rule.windowSec]);
       const allowed = count <= rule.limit;
       return {
         allowed,
@@ -115,7 +151,15 @@ export async function checkRateLimit(name: RateLimitName, ip: string): Promise<R
         retryAfter: allowed ? 0 : rule.windowSec,
       };
     } catch (error) {
-      console.warn("Upstash rate limit unavailable, using in-memory fallback:", error);
+      console.warn("Upstash rate limit unavailable, trying Supabase fallback:", error);
+    }
+  }
+  const supabase = supabaseConfig();
+  if (supabase) {
+    try {
+      return await supabaseLimit(supabase, key, rule);
+    } catch (error) {
+      console.warn("Supabase rate limit unavailable, using in-memory fallback:", error);
     }
   }
   return memoryLimit(key, rule, Date.now());
