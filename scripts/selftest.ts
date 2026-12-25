@@ -7,7 +7,7 @@ import { parseCsvText, parseReviewsText, reviewsToPasteText } from "../lib/parse
 import { computeStats, gradeFromScore, normalizeDate, toRating } from "../lib/stats";
 import { heuristicAnalysis } from "../lib/heuristic";
 import { buildAnalysisPrompt, parseRawJson } from "../lib/llm";
-import { buildFetchedReviews, getReviewFetchProvider, isServerlessRuntime, mapOutscraperPlace, normalizeGoogleMapsUrl, ReviewFetchError } from "../lib/reviews-fetch";
+import { buildFetchedReviews, getReviewFetchProvider, isReviewFetchConfigured, isServerlessRuntime, mapOutscraperPlace, normalizeGoogleMapsUrl, ReviewFetchError } from "../lib/reviews-fetch";
 import { createAccessToken, isAccessGateEnabled, isValidAccessCode, safeNextPath, verifyAccessToken } from "../lib/access";
 import { getClientIp, getRateLimitRule } from "../lib/rate-limit";
 import { getSupabaseConfig, reportToMeta, reportToRow, rowToMeta, storageBackend } from "../lib/store";
@@ -483,6 +483,25 @@ withEnv({ VERCEL: undefined, AWS_LAMBDA_FUNCTION_NAME: undefined, NETLIFY: undef
 });
 withEnv({ REVIEWS_FETCH_PROVIDER: undefined, OUTSCRAPER_API_KEY: "test-key" }, () => {
   eq("fetch provider uses outscraper when key set", getReviewFetchProvider(), "outscraper");
+});
+withEnv(
+  {
+    VERCEL: undefined,
+    AWS_LAMBDA_FUNCTION_NAME: undefined,
+    NETLIFY: undefined,
+    CF_PAGES: undefined,
+    OUTSCRAPER_API_KEY: undefined,
+    REVIEWS_FETCH_PROVIDER: undefined,
+  },
+  () => {
+    check("link fetch configured locally without an Outscraper key", isReviewFetchConfigured());
+  },
+);
+withEnv({ VERCEL: "1", OUTSCRAPER_API_KEY: undefined, REVIEWS_FETCH_PROVIDER: undefined }, () => {
+  check("link fetch unavailable on serverless without an Outscraper key", !isReviewFetchConfigured());
+});
+withEnv({ VERCEL: "1", OUTSCRAPER_API_KEY: "test-key", REVIEWS_FETCH_PROVIDER: undefined }, () => {
+  check("link fetch available on serverless with an Outscraper key", isReviewFetchConfigured());
 });
 
 console.log("");

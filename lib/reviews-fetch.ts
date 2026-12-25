@@ -68,6 +68,12 @@ export function getReviewFetchProvider(): ReviewFetchProvider {
   return "builtin";
 }
 
+/** Whether link fetching can work in this runtime (Outscraper key or local built-in browser). */
+export function isReviewFetchConfigured(): boolean {
+  if (getReviewFetchProvider() === "outscraper") return true;
+  return !isServerlessRuntime();
+}
+
 // ---------------------------------------------------------------------------
 // Google Maps URL validation
 // ---------------------------------------------------------------------------

@@ -347,7 +347,7 @@ reviewaudit/
 The app is ready to host as a private preview. Full step-by-step instructions are in [`docs/deployment.md`](docs/deployment.md). Summary:
 
 1. **Supabase (Singapore)** — create a project, run `supabase/schema.sql` in the SQL editor, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server-side only). Reports move from `data/reports/*.json` to the `reports` Postgres table automatically when those vars are present.
-2. **Outscraper** — set `OUTSCRAPER_API_KEY`; link fetching uses Outscraper automatically and the built-in Playwright fetcher is disabled on serverless hosts (clear `503` hint if the key is missing).
+2. **Outscraper** — set `OUTSCRAPER_API_KEY`; link fetching uses Outscraper automatically and the built-in Playwright fetcher is disabled on serverless hosts. Without the key, the home link tab shows an inline notice pointing to Paste reviews / Upload CSV / sample (and direct API calls return a clear `503` hint).
 3. **Access gate** — set `APP_ACCESS_PASSWORD` (and optionally `APP_SESSION_SECRET`); unauthenticated pages redirect to `/access`, APIs return `401`, and a signed `httpOnly` cookie lasts 30 days. Leave it empty for local dev.
 4. **Rate limits** — `/api/analyze`, `/api/reviews/fetch` and `/api/access` are limited per IP (`429` + `Retry-After`). Add `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` so limits are shared across Vercel instances; otherwise an in-memory per-instance fallback is used.
 5. **Vercel** — import the repo, add env vars, deploy. `vercel.json` pins Functions to Singapore (`sin1`) to match Supabase.

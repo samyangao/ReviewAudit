@@ -54,10 +54,12 @@ function truncate(text: string, max: number): string {
 
 export default function AuditForm({
   serverHasKey,
+  linkFetchAvailable = true,
   sampleBusiness,
   sampleReviews,
 }: {
   serverHasKey: boolean;
+  linkFetchAvailable?: boolean;
   sampleBusiness: BusinessInfo;
   sampleReviews: Review[];
 }) {
@@ -394,7 +396,11 @@ export default function AuditForm({
             <span className="step-badge">02</span>
             <div>
               <h2>The reviews</h2>
-              <p>Fetch them from a Google Maps link, paste them, or upload a CSV.</p>
+              <p>
+                {linkFetchAvailable
+                  ? "Fetch them from a Google Maps link, paste them, or upload a CSV."
+                  : "Paste them or upload a CSV."}
+              </p>
             </div>
           </div>
 
@@ -430,6 +436,33 @@ export default function AuditForm({
           </div>
 
           {tab === "link" ? (
+            !linkFetchAvailable ? (
+              <div className="tab-panel link-panel">
+                <div className="link-unavailable" role="status">
+                  <span className="coverage-kicker">Link fetching unavailable</span>
+                  <strong>Google Maps link fetching isn&apos;t enabled on this deployment.</strong>
+                  <p>
+                    Use{" "}
+                    <button type="button" className="link-inline-btn" onClick={() => setTab("paste")}>
+                      Paste reviews
+                    </button>{" "}
+                    or{" "}
+                    <button type="button" className="link-inline-btn" onClick={() => setTab("upload")}>
+                      Upload CSV
+                    </button>{" "}
+                    instead, or try the app with the 38-review sample.
+                  </p>
+                  <div className="helper-row link-helper">
+                    <p className="hint">Want link fetching later? Add an Outscraper API key on the server and redeploy.</p>
+                    <div className="helper-actions">
+                      <button type="button" className="btn btn-soft btn-sm" onClick={loadSample} disabled={busy}>
+                        Load sample
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div className="tab-panel link-panel">
               <div className="link-row">
                 <input
@@ -545,6 +578,7 @@ export default function AuditForm({
                 </div>
               ) : null}
             </div>
+            )
           ) : tab === "paste" ? (
             <div className="tab-panel">
               <textarea
@@ -699,7 +733,9 @@ export default function AuditForm({
           {!parsed || parsed.reviews.length === 0 ? (
             <p className="submit-hint">
               {tab === "link"
-                ? "Paste a Google Maps link and fetch reviews to continue."
+                ? linkFetchAvailable
+                  ? "Paste a Google Maps link and fetch reviews to continue."
+                  : "Switch to Paste reviews or Upload CSV to continue."
                 : "Add reviews to continue — paste them or upload a CSV."}
             </p>
           ) : null}

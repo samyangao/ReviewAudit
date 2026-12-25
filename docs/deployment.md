@@ -36,7 +36,7 @@ Optional: `SUPABASE_REPORTS_TABLE` (default `reports`).
 How fetching behaves:
 
 - With `OUTSCRAPER_API_KEY` set, link fetching uses Outscraper automatically (up to `REVIEWS_FETCH_LIMIT`, default 100 reviews).
-- On serverless hosts (Vercel/Lambda/etc.) without an Outscraper key, the built-in Playwright fetcher is skipped and the API returns a clear `503` hint to add the key or use **Paste reviews / Upload CSV**.
+- On serverless hosts (Vercel/Lambda/etc.) without an Outscraper key, the built-in Playwright fetcher is skipped: the home **Google Maps link** tab shows an inline notice pointing to **Paste reviews / Upload CSV / sample** instead of a dead-end, and the API returns a clear `503` hint if called directly.
 - The built-in fetcher remains available for local development when no key is set.
 
 Optional: `REVIEWS_FETCH_LIMIT` (1–500), `OUTSCRAPER_API_BASE` (defaults to Outscraper's API).

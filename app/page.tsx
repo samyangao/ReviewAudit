@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AuditForm from "@/components/AuditForm";
+import { isReviewFetchConfigured } from "@/lib/reviews-fetch";
 import { sampleBusiness, sampleReviews } from "@/lib/sample-data";
 import { listReportMetas } from "@/lib/store";
 
@@ -29,6 +30,7 @@ const BENEFITS = [
 export default async function HomePage() {
   const recent = await listReportMetas(6);
   const serverHasKey = Boolean(process.env.OPENAI_API_KEY?.trim());
+  const linkFetchAvailable = isReviewFetchConfigured();
 
   return (
     <main className="shell">
@@ -88,7 +90,12 @@ export default async function HomePage() {
       </section>
 
       <div className="layout-grid">
-        <AuditForm serverHasKey={serverHasKey} sampleBusiness={sampleBusiness} sampleReviews={sampleReviews} />
+        <AuditForm
+          serverHasKey={serverHasKey}
+          linkFetchAvailable={linkFetchAvailable}
+          sampleBusiness={sampleBusiness}
+          sampleReviews={sampleReviews}
+        />
 
         <aside className="sidebar">
           <section className="card side-card">
